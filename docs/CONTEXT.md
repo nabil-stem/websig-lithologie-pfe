@@ -220,8 +220,8 @@ picker fed by `GET /api/data/scenes` (PFE 1) — stub it in PFE 2's dev mode.
 | **J3** ✅ real run 81 s: affine (hold-out 12.9 m vs translation 17.5 m), RMSE 24.8→16.2 m, 258-band COG 1.16 GB | M3 as service | `POST /api/processing/coregistration` → Celery job with progress; COG validated; `report.json` with hold-out RMSE; download w/ Range |
 | **J4** 🟡 form, progress, toast + browser notification, report, downloads, COG map layer done; before/after swipe left; RGB preview COG for fast tiles | M3 UI | Launch form, progress bar, end-of-job toast, RMSE report panel, before/after swipe, COG layer on map, download button |
 | **J5** ✅ inspector (3-pixel compare, gaps, absorption markers); browser visual check pending | Spectral inspector | Click → `GET /api/processing/spectrum` → Plotly VNIR/SWIR chart, S2 vs HSI, bad-band gaps, pin & compare |
-| **J6** | Seeds | Map-click seeds w/ class, CSV upload w/ validation report, seed table, persistence per project |
-| **J7** 🟡 engine done (T-005); Celery task + API + UI left | Propagation engine | Region growing + Random Walker, SAM/weighted distance, Celery job, tests on synthetic + Indian Pines |
-| **J8** 🟡 engine done (T-005); service + UI left | Geological filters + vector output | NDVI mask, SWIR band-depth gate, morphology, vectorise, GeoJSON overlay w/ per-class style, exports (GeoJSON/GPKG/TIFF/SHP zip) |
+| **J6** ✅ click + CSV seeds (WGS 84 / **Lambert Nord Maroc EPSG:26191**), table, localStorage | Seeds | Map-click seeds w/ class, CSV upload w/ validation report, seed table, persistence per project |
+| **J7** ✅ T-005 + Celery task: region growing / Random Walker, real run 13 s on 289k px × 248 bands | Propagation engine | Region growing + Random Walker, SAM/weighted distance, Celery job, tests on synthetic + Indian Pines |
+| **J8** ✅ NDVI, SWIR validation (ADR-001), morphology, GeoJSON overlay, GPKG/SHP/GeoTIFF exports (ADR-002) | Geological filters + vector output | NDVI mask, SWIR band-depth gate, morphology, vectorise, GeoJSON overlay w/ per-class style, exports (GeoJSON/GPKG/TIFF/SHP zip) |
 | **J9** | Integration with PFE 1 | Real `/api/data/*` scenes flow into M3 → M4 end-to-end in compose |
 | **J10** | Hardening + defense | Full-AOI run, perf (tiles < 300 ms), E2E Playwright, user guide FR, report figures, demo script |

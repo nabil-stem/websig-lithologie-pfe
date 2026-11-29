@@ -105,3 +105,53 @@ details > summary { cursor: pointer; }
 .files { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .files a { color: var(--accent); }
 .selftest { padding-top: 0; }
+
+/* M4 annotation: shared panel, field, btn, kv and theme variables above. */
+.annotation { min-width: 0; }
+.annotation-stack { display: grid; gap: 10px; min-width: 0; }
+.annotation-actions, .annotation-palette { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.annotation-actions .field { flex: 1; min-width: 140px; }
+.annotation-chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 7px 9px; border-radius: 16px;
+  background: var(--bg); border: 1px solid var(--border); color: var(--fg); font: inherit;
+  font-size: 12px; cursor: pointer; max-width: 100%; overflow-wrap: anywhere; text-align: left;
+}
+.annotation-chip--active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.annotation-dot { display: inline-block; width: 10px; height: 10px; flex: 0 0 10px; border-radius: 50%; margin-right: 3px; }
+.annotation-low { color: var(--warn); }
+.annotation-warning {
+  border: 1px solid var(--warn); color: var(--warn); border-radius: 6px; padding: 10px;
+  font-size: 12px; overflow-wrap: anywhere;
+}
+ul.annotation-warning { padding-left: 28px; }
+.annotation-warning p { margin: 0 0 8px; }
+.annotation-warning ul { margin-bottom: 0; padding-left: 18px; }
+.annotation-fieldset { border: 1px solid var(--border); border-radius: 6px; padding: 10px; margin: 8px 0 0; min-width: 0; }
+.annotation-fieldset legend { color: var(--muted); font-size: 12px; padding: 0 4px; }
+.annotation .field input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+  width: 100%; min-width: 0; background: var(--bg); color: var(--fg); border: 1px solid var(--border);
+  border-radius: 6px; padding: 7px; font: inherit;
+}
+.annotation .field select { min-width: 0; }
+.annotation input:disabled, .annotation select:disabled, .annotation fieldset:disabled { opacity: .6; }
+.annotation button:focus-visible, .annotation input:focus-visible, .annotation select:focus-visible,
+.annotation summary:focus-visible, .annotation a:focus-visible, .annotation-table-wrap:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.annotation-table-wrap { max-width: 100%; overflow-x: auto; margin: 8px 0; }
+.annotation-table { border-collapse: collapse; width: 100%; font-size: 12px; }
+.annotation-table caption { text-align: left; padding-bottom: 6px; }
+.annotation-table th, .annotation-table td { padding: 7px 6px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.annotation-table thead th { color: var(--muted); font-weight: 500; }
+.annotation-table tbody th { font-weight: 400; }
+.annotation-table td { white-space: nowrap; }
+.annotation-table .btn { padding: 4px 6px; font-size: 12px; }
+.annotation-table tfoot { font-weight: 600; }
+.annotation .kv { grid-template-columns: minmax(70px, max-content) minmax(0, 1fr); }
+.annotation .kv dd { overflow-wrap: anywhere; }
+.mapwrap .maplibregl-popup-content { background: var(--panel); color: var(--fg); border: 1px solid var(--border); }
+.mapwrap .maplibregl-popup-close-button { color: var(--fg); }
+@media (max-width: 760px) {
+  .annotation .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .annotation .btn { max-width: 100%; }
+}

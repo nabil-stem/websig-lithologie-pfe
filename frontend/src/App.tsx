@@ -2,10 +2,10 @@ import type { Map as MlMap } from "maplibre-gl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Health } from "./api/client";
 import { DataPanelStub } from "./features/data/DataPanelStub";
+import { AnnotationPanel } from "./features/annotation/AnnotationPanel";
 import { CoregistrationPanel } from "./features/processing/CoregistrationPanel";
 import { JobProgress } from "./features/processing/JobProgress";
 import { useJob } from "./features/processing/useJob";
-import { SpectralInspector } from "./features/processing/SpectralInspector";
 import { MapCanvas, type MapClick } from "./map/MapCanvas";
 
 type Tab = "data" | "m3" | "m4";
@@ -58,20 +58,6 @@ function QueueSelfTest() {
       </button>
       {status && jobId && <JobProgress status={status} />}
     </details>
-  );
-}
-
-function AnnotationPanel({ lastClick, cubeJobId }: { lastClick: MapClick | null; cubeJobId: string | null }) {
-  return (
-    <section className="panel">
-      <h2>Inspecteur spectral</h2>
-      <SpectralInspector cubeJobId={cubeJobId} click={lastClick} />
-      <p className="legend muted">
-        Tirets : creux d'absorption diagnostiques (Fe³⁺, Al-OH, Si-OH, CO₃) ; pointillés : indice
-        faible carbonate-fluorapatite ; bandes grisées : absorption atmosphérique (inutilisables).
-      </p>
-      <p className="muted small">Graines, propagation et polygones : jalons J6–J8 (moteur prêt côté serveur).</p>
-    </section>
   );
 }
 
@@ -139,7 +125,9 @@ export default function App() {
             <QueueSelfTest />
           </>
         )}
-        {tab === "m4" && <AnnotationPanel lastClick={lastClick} cubeJobId={cubeJobId} />}
+        <div hidden={tab !== "m4"}>
+          <AnnotationPanel map={map} lastClick={lastClick} cubeJobId={cubeJobId} active={tab === "m4"} />
+        </div>
       </aside>
       <main className="mapwrap">
         <MapCanvas onClick={(p) => (setLastClick(p), setTab("m4"))} onReady={mapReady.current} />

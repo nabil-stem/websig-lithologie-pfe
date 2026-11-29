@@ -2,7 +2,7 @@
 
 You are building **PFE 2 (Modules 3 & 4)** of a WebSIG shared with PFE 1, for geologists
 working on the Khouribga phosphate basin (Morocco).
-**Read `docs/CONTEXT.md` before any non-trivial task** — it holds the spec (verbatim),
+**Read `docs/CONTEXT.md` before any non-trivial task** (decisions: `docs/decisions/ADR-*.md`; user guide: `docs/GUIDE_GEOLOGUE.md`) — it holds the spec (verbatim),
 the data inventory, the prior-work audit, the gap analysis and the roadmap (J0–J10).
 The original spec is `CAHIER DES CHARGES PFEs (1).pdf` in this folder.
 
@@ -62,13 +62,14 @@ outputs to `data/jobs/<job_id>/` → return a small JSON summary.
 | DELETE | `/api/processing/jobs/{job_id}` | revoke/cancel |
 | GET | `/api/processing/coregistration/{job_id}/report` | the RMSE JSON report |
 | GET | `/api/processing/files/{job_id}/{name}` | download COG/exports, supports HTTP Range |
-| GET | `/api/processing/tiles/{job_id}/{z}/{x}/{y}.png?bands=&stretch=` | XYZ preview tiles from the COG |
-| GET | `/api/processing/spectrum?cube=&lon=&lat=` | pixel profile: `[{band, source, wavelength_nm, reflectance, good}]` |
-| POST | `/api/processing/seeds/csv` | multipart CSV → validated seeds + per-row errors |
-| GET/POST/DELETE | `/api/processing/seeds` | seed set CRUD (`lon, lat, class, source: click|csv, id`) |
-| POST | `/api/processing/segmentation` | seeds + method (`region_growing`/`random_walker`) + similarity + filters + morphology → `202 {job_id}` |
-| GET | `/api/processing/segmentation/{job_id}/geojson` | EPSG:4326 FeatureCollection, props: class, area_ha, mean_sam |
-| GET | `/api/processing/segmentation/{job_id}/export?format=geojson|gpkg|shp|tif` | mask export |
+| GET | `/api/processing/tiles/{job_id}/{name}/{z}/{x}/{y}.png?bands=3,2,1` | XYZ PNG tiles (EPSG:3857) from a job raster, 2–98 % stretch |
+| GET | `/api/processing/rasters/{job_id}/{name}` | WGS84 bounds + band list of a job raster (map framing) |
+| GET | `/api/processing/spectrum?cube=<job_id>&lon=&lat=` | pixel profile from the fused COG: `sentinel2[]`, `hsi[]` (`wavelength_nm`, `reflectance`) |
+| GET | `/api/processing/segmentation/presets` | Ouled Abdoun lithologies (name, colour, hint) + accepted CSV CRS |
+| POST | `/api/processing/seeds/csv` | multipart `file`, `crs` (EPSG:4326/26191/26192/32629), `default_class` → seeds + per-line errors |
+| POST | `/api/processing/segmentation` | `{cube_job_id, seeds[], params}` → `202 {job_id}`; seeds live client-side (localStorage) and are saved in `job.json` |
+| GET | `/api/processing/segmentation/{job_id}/report` · `/geojson` | per-class stage counts, warnings, limitations · EPSG:4326 polygons (`class, code, color, area_ha, mean_sam_deg`) |
+| GET | `/api/processing/segmentation/{job_id}/export?format=geojson\|gpkg\|shp\|tif\|seeds` | 307 to the file |
 
 Errors: `4xx` with `{detail}` in French for user-facing messages. Units always explicit in field names (`_px`, `_m`, `_nm`, `_rad`).
 

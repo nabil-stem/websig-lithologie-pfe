@@ -143,3 +143,93 @@ export const api = {
 };
 
 export const isFinal = (s: JobState) => s === "succeeded" || s === "failed" || s === "cancelled";
+
+export interface Seed {
+  lon: number;
+  lat: number;
+  class_name: string;
+  source: "click" | "csv";
+  id?: string | null;
+}
+
+export interface LithologyPreset { name: string; color: string; hint: string }
+export interface SegmentationPresets { lithologies: LithologyPreset[]; csv_crs: Record<string, string> }
+export interface SeedCsvResult {
+  seeds: Seed[];
+  errors: { line: number; error: string }[];
+  crs: string;
+  rows_read: number;
+}
+
+export interface SegmentationParams {
+  method: "region_growing" | "random_walker";
+  metric: "sam" | "weighted";
+  sam_threshold_deg: number;
+  weighted_threshold: number;
+  connectivity: 4 | 8;
+  spectral_range: "full" | "swir";
+  rw_components: number;
+  rw_beta: number;
+  rw_min_probability: number;
+  ndvi_exclusion: boolean;
+  ndvi_max: number;
+  absorption_validation: boolean;
+  absorption_keys: ("fe3_900" | "aloh_2205" | "sioh_2250" | "co3_2330" | "cfa_2150")[];
+  absorption_k_mad: number;
+  absorption_mad_floor: number;
+  phosphate_preset: boolean;
+  opening_radius_px: number;
+  closing_radius_px: number;
+  min_area_ha: number;
+  simplify_m: number;
+  margin_m: number;
+  max_pixels: number;
+}
+
+export interface SegmentationClassResult {
+  name: string; code: number; color: string;
+  seeds_given: number; seeds_used: number;
+  propagated_px: number; after_absorption_px: number; final_px: number;
+  final_area_ha: number; polygons: number; mean_sam_deg: number | null;
+}
+
+export interface SegmentationReport {
+  job_id: string; cube_job_id: string; generated_at: string;
+  method: { method: string; metric: string; threshold_label: string };
+  window: {
+    bounds_wgs84: [number, number, number, number]; resolution_m: number;
+    width: number; height: number; overview_factor: number; hsi_bands_used: number; spectral_range: string;
+  };
+  classes: SegmentationClassResult[];
+  seeds_rejected: { id?: string | null; class_name: string; lon: number; lat: number; reason: string }[];
+  excluded: { ndvi_px: number; nodata_px: number };
+  absorption: Record<string, unknown> | null;
+  warnings: string[];
+  limitations: string[];
+  files: { geojson: string; gpkg: string; shp: string; mask: string; seeds: string; report: string };
+}
+
+export type SegmentationGeoJson = import("geojson").FeatureCollection<
+  import("geojson").Polygon | import("geojson").MultiPolygon,
+  { class: string; code: number; color: string; area_ha: number; mean_sam_deg: number | null }
+>;
+
+// M4 calls share the existing request/error handling and JSON helper.
+export const annotationApi = {
+  presets: () => request<SegmentationPresets>("/api/processing/segmentation/presets"),
+  importSeeds: (file: File, crs: string, defaultClass: string) => {
+    const body = new FormData();
+    body.append("file", file);
+    body.append("crs", crs);
+    body.append("default_class", defaultClass);
+    return request<SeedCsvResult>("/api/processing/seeds/csv", { method: "POST", body });
+  },
+  start: (cube_job_id: string, seeds: Seed[], params?: Partial<SegmentationParams>) =>
+    request<JobAccepted>("/api/processing/segmentation", json({ cube_job_id, seeds, params })),
+  report: (id: string) =>
+    request<SegmentationReport>(`/api/processing/segmentation/${encodeURIComponent(id)}/report`),
+  geojson: (id: string) =>
+    request<SegmentationGeoJson>(`/api/processing/segmentation/${encodeURIComponent(id)}/geojson`),
+  fileUrl: (id: string, name: string) =>
+    `/api/processing/files/${encodeURIComponent(id)}/${encodeURIComponent(name)}`,
+};

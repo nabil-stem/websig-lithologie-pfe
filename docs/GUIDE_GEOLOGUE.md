@@ -1,0 +1,55 @@
+# Guide d'utilisation — géologue (Modules 3 et 4)
+
+WebSIG : **http://localhost:8080** (pile Docker démarrée par `docker compose up -d`).
+
+## 1. Recaler et fusionner (onglet « Recalage »)
+1. Choisir l'image hyperspectrale (EMIT) et la référence Sentinel-2 de la même zone.
+2. **Lancer le recalage**. La barre de progression suit la tâche ; une notification signale la fin
+   (≈ 1 min 30 pour 23 × 22 km).
+3. Lire le **rapport de calage** :
+   - *Décalage mesuré* et *modèle retenu* (translation ou affine).
+   - *RMSE avant → après* : dispersion des décalages mesurés par fenêtre, **pas** une précision sur
+     points de contrôle.
+   - *Résidu hold-out* : erreur sur des fenêtres non utilisées pour l'ajustement (le chiffre à citer).
+4. Télécharger le **tenseur fusionné (COG)** : bandes Sentinel-2 + bandes EMIT valides, à 10 m,
+   lisible directement dans QGIS. Le cube s'affiche aussi sur la carte en couleurs naturelles.
+
+> L'EMIT a une résolution native de 60 m : le passage à 10 m ne crée pas de détail.
+
+## 2. Inspecter les spectres (onglet « Annotation », mode « Inspecter »)
+Cliquer sur la carte affiche le spectre VNIR/SWIR du pixel (EMIT en courbe, Sentinel-2 en points).
+Les trois derniers pixels sont superposés pour comparaison.
+- **Tirets** : creux diagnostiques — Fe³⁺ 900 nm, Al-OH 2205 nm (argiles), Si-OH 2250 nm (silex),
+  CO₃ 2330 nm (dolomite ≈ 2320, calcite ≈ 2340).
+- **Pointillés** : inflexion faible de la carbonate-fluorapatite vers 2150 nm (indice, jamais une preuve).
+- **Bandes grisées** : vapeur d'eau atmosphérique, inutilisables.
+
+## 3. Placer des graines
+- Mode **« Placer des graines »** : choisir la lithologie active (Phosphate, Calcaire / dolomie,
+  Marne / argile, Silex, Stériles / verses, ou une autre classe), puis cliquer sur la carte.
+- **Import CSV de sondages** : colonnes `X;Y` (ou `lon;lat`), `sondage` (identifiant) et `faciès`
+  (classe). Choisir le système : **Lambert Nord Maroc (EPSG:26191)** est le référentiel OCP usuel.
+  Séparateur `;` ou `,` et virgule décimale acceptés. Les lignes en erreur sont listées avec leur numéro.
+- Placer **au moins 5 graines par lithologie**, sur des pixels homogènes (centre d'un banc, pas une bordure).
+
+## 4. Propager et valider
+- **Croissance de région** (par défaut) : ne s'étend qu'aux pixels connexes aux graines. Seuil SAM
+  recommandé **2–4°** (défaut 3°). Au-delà, la propagation envahit les surfaces voisines.
+- **Random Walker** : partage toute la zone entre les classes (≥ 2 classes nécessaires).
+- Contraintes géologiques actives par défaut :
+  - **Exclusion NDVI** > 0,30 : la végétation n'est jamais annexée.
+  - **Validation des creux SWIR** : un pixel est gardé si ses profondeurs de bande (Al-OH, CO₃, Fe³⁺)
+    ressemblent à celles des graines de sa classe. C'est ce qui sépare un phosphate propre d'un banc
+    phosphaté carbonaté.
+  - **Surface minimale** (0,5 ha) et lissage morphologique.
+
+## 5. Lire et exporter le résultat
+- Polygones colorés par lithologie. Un clic donne la classe, la surface (ha) et le SAM moyen (°).
+- Tableau par classe : graines utilisées, pixels propagés → après validation SWIR → final, surface.
+  Les **avertissements** (orange) sont à lire : graines rejetées avec leur motif, classes trop peu
+  documentées, calcul dégradé à 20 m quand la zone est grande.
+- Exports : **GeoPackage** (recommandé), **Shapefile .zip** (champs `classe`, `surf_ha`, `sam_deg`),
+  GeoJSON, masque GeoTIFF, graines, rapport JSON.
+
+> Les polygones sont **« compatibles » avec les graines**. Ce n'est pas une carte géologique validée :
+> à confronter aux sondages et aux levés de terrain avant tout usage minier.

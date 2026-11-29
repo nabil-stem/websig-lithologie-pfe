@@ -119,6 +119,15 @@ npm run build ; npx oxlint src
 docker compose up --build                # UI http://localhost:8080, API :8000
 ```
 
+Other tools (from `backend/`, venv python):
+- `scripts/make_fixtures.py --site khouribga-center|khouribga --emit <.nc> --s2-safe-dir C:/S2 --data-dir <dir>`
+  builds prepared scenes (reference implementation of the PFE 1 contract).
+- `scripts/export_contracts.py` regenerates `docs/contracts/` (CI test fails if stale).
+- `scripts/calibrate_m4.py --cube-dir <job dir> --truth <csv> --crs EPSG:26191` runs the M4 threshold sweep
+  against ground truth (spatial block split; see `docs/QUESTIONS_ENCADRANT.md`).
+- Heavy data lives OUTSIDE OneDrive: `C:\websig-data` (set `WEBSIG_HOST_DATA=C:/websig-data` for compose).
+- E2E: stack up, then `cd frontend; npx playwright test` (specs in `frontend/tests/e2e`).
+
 Settings: `backend/app/core/config.py`, env prefix `WEBSIG_`, template `.env.example`.
 Jobs: `app/services/jobs.py` writes `data/jobs/<id>/job.json`, then submits the Celery task
 with `task_id=<id>`. New task = function in `app/worker/tasks/`, add its module to `include`

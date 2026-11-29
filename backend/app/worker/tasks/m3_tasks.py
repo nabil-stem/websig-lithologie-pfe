@@ -17,9 +17,11 @@ from geocore.io import read_scene
 from geocore.m3_coregistration import register_grids
 from geocore.m3_coregistration.fusion import fuse_to_cog
 from geocore.m3_coregistration.grid_build import build_common_grids
+from geocore.m3_coregistration.preview import write_rgb_preview
 
 REPORT_NAME = "report.json"
 COG_NAME = "fused_cube.tif"
+PREVIEW_NAME = "preview_rgb.tif"
 
 
 def _sub(report: ProgressCallback, start: float, end: float) -> ProgressCallback:
@@ -81,6 +83,9 @@ def coregistration_task(self, hsi_scene_id: str, msi_scene_id: str, params: dict
     _write_geotiff(out / "moving_60m.tif", co.moving, co.grid, f"HSI {band} synthétique 60 m")
     _write_geotiff(out / "corrected_60m.tif", result.corrected, co.grid, "HSI recalée 60 m")
     result.measurements.to_csv(out / "windows.csv", index=False)
+
+    if {"B04", "B03", "B02"} <= set(msi.band_names):
+        write_rgb_preview(out / PREVIEW_NAME, msi.data, msi.band_names, msi.transform, msi.crs)
 
     fusion = None
     if params.get("export_cog", True):

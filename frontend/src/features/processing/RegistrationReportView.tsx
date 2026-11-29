@@ -1,15 +1,20 @@
 import type { JobFile, RegistrationReport } from "../../api/client";
+import { useState } from "react";
+import { BeforeAfterComparator } from "./BeforeAfterComparator";
 
 const m = (v: number) => `${v.toFixed(2)} m`;
 const mb = (b: number) => `${(b / 1e6).toFixed(1)} Mo`;
 
 /** Rapport de calage (JSON) rendu lisible pour un géologue, limites comprises. */
-export function RegistrationReportView({ report, files }: { report: RegistrationReport; files: JobFile[] }) {
+export function RegistrationReportView({ report, files, jobId }: { report: RegistrationReport; files: JobFile[]; jobId: string }) {
+  const [comparatorOpen, setComparatorOpen] = useState(false);
   const s = report.shift_at_center;
   const gain = report.rmse.before_m - report.rmse.after_m;
   return (
     <div className="report">
       <h3>Rapport de calage</h3>
+      <button className="btn btn--ghost" onClick={() => setComparatorOpen(true)}>Comparer avant / après</button>
+      {comparatorOpen && <BeforeAfterComparator jobId={jobId} onClose={() => setComparatorOpen(false)} />}
       <dl className="kv">
         <dt>Décalage mesuré</dt>
         <dd>

@@ -69,17 +69,32 @@ function useCubeLayer(map: MlMap | null, jobId: string | null) {
   useEffect(() => {
     if (!map || !jobId) return;
     const id = "fused-rgb";
+    let alive = true;
     if (map.getLayer(id)) map.removeLayer(id);
     if (map.getSource(id)) map.removeSource(id);
-    map.addSource(id, { type: "raster", tiles: [api.tileUrl(jobId, FUSED, "3,2,1")], tileSize: 256 });
-    map.addLayer({ id, type: "raster", source: id, paint: { "raster-opacity": 0.9 } }, "aoi-line");
-    api
-      .rasterInfo(jobId, FUSED)
-      .then((info) => {
-        const [w, s, e, n] = info.bounds_wgs84;
-        map.fitBounds([[w, s], [e, n]], { padding: 40, duration: 800 });
+    const showRaster = (name: string, bands: string) => {
+      if (!alive) return;
+      map.addSource(id, { type: "raster", tiles: [api.tileUrl(jobId, name, bands)], tileSize: 256 });
+      map.addLayer({ id, type: "raster", source: id, paint: { "raster-opacity": 0.9 } }, "aoi-line");
+      api.rasterInfo(jobId, name)
+        .then((info) => {
+          if (!alive) return;
+          const [w, s, e, n] = info.bounds_wgs84;
+          map.fitBounds([[w, s], [e, n]], { padding: 40, duration: 800 });
+        })
+        .catch(() => undefined);
+    };
+    api.jobFiles(jobId)
+      .then((files) => {
+        const preview = files.some((file) => file.name === "preview_rgb.tif");
+        showRaster(preview ? "preview_rgb.tif" : FUSED, preview ? "1,2,3" : "3,2,1");
       })
-      .catch(() => undefined);
+      .catch(() => showRaster(FUSED, "3,2,1"));
+    return () => {
+      alive = false;
+      if (map.getLayer(id)) map.removeLayer(id);
+      if (map.getSource(id)) map.removeSource(id);
+    };
   }, [map, jobId]);
 }
 

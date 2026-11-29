@@ -152,7 +152,7 @@ export function CoregistrationPanel({ onCubeReady }: { onCubeReady?: (jobId: str
           {toast}
         </div>
       )}
-      {report && <RegistrationReportView report={report} files={files} />}
+      {report && jobId && <RegistrationReportView report={report} files={files} jobId={jobId} />}
     </section>
   );
 }

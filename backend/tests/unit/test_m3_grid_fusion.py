@@ -294,3 +294,23 @@ def test_common_grid_custom_bounds_and_invalid_inputs(scene):
         common(scene, max_cloud_probability=2)
     with pytest.raises(ValueError, match="no good bands"):
         common({**scene, "hsi_good": np.zeros(4, dtype=bool)})
+
+
+def test_rgb_preview_is_a_small_uint8_cog(tmp_path):
+    from geocore.m3_coregistration.preview import write_rgb_preview
+
+    rng = np.random.default_rng(1)
+    msi = rng.uniform(0.05, 0.4, size=(3, 300, 260)).astype("float32")
+    msi[:, :10, :10] = np.nan
+    path = write_rgb_preview(tmp_path / "p.tif", msi, ["B02", "B03", "B04"],
+                             (10.0, 0.0, 700_000.0, 0.0, -10.0, 3_630_000.0), "EPSG:32629")
+    with rasterio.open(path) as src:
+        assert src.count == 3 and src.dtypes == ("uint8",) * 3 and src.nodata == 0
+        assert src.tags(ns="IMAGE_STRUCTURE")["LAYOUT"] == "COG" and src.overviews(1)
+        data = src.read()
+        assert (data[:, :10, :10] == 0).all() and (data[:, 20:, 20:] > 0).all()
+        # band 1 of the preview is B04 (red), i.e. input index 2
+        assert np.corrcoef(data[0, 20:, 20:].ravel(), msi[2, 20:, 20:].ravel())[0, 1] > 0.99
+    with pytest.raises(ValueError, match="B02"):
+        write_rgb_preview(tmp_path / "x.tif", msi[:2], ["B03", "B04"],
+                          (10, 0, 0, 0, -10, 0), "EPSG:32629")

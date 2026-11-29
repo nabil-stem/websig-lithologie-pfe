@@ -47,13 +47,13 @@ def test_csv_default_class_missing_columns_and_quoted_decimal_comma():
 
 
 def test_seeds_to_pixels_projected_and_boundaries():
-    transform = (700000, 10, 0, 3630000, 0, -10)
+    transform = (10, 0, 700000, 0, -10, 3630000)
     lon, lat = Transformer.from_crs(32629, 4326, always_xy=True).transform(700025, 3629985)
     pixels, rejected = seeds_to_pixels([Seed(lon, lat, "P"), Seed(0, 0, "P")],
                                        transform, "EPSG:32629", (5, 5))
     assert pixels == {"P": [(1, 2)]}
     assert rejected[0]["reason"] == "outside"
-    geographic = (-7, 0.01, 0, 33, 0, -0.01)
+    geographic = (0.01, 0, -7, 0, -0.01, 33)
     pixels, rejected = seeds_to_pixels(
         [Seed(-7, 33, "A"), Seed(-7, 33, "A"), Seed(-6.9, 32.95, "A"),
          Seed(-6.95, 32.9, "A"), Seed(float("nan"), 33, "A")],
@@ -182,3 +182,34 @@ def test_morphology_open_close_and_no_fill():
                             min_area_px=0, fill_holes=False)
     assert closed[8:10, 8:10].all()
     assert not smooth_labels(np.zeros_like(labels)).any()
+
+
+def test_csv_lambert_nord_maroc_ocp_style():
+    """Drill holes as OCP geologists receive them: Merchich / Lambert Nord Maroc, ';', ','."""
+    from pyproj import Transformer as _T
+
+    to_lambert = _T.from_crs("EPSG:4326", "EPSG:26191", always_xy=True)
+    x, y = to_lambert.transform(-6.906, 32.881)      # Khouribga
+    # Sanity check against the projection's definition (FE 500 km, FN 300 km, origin 33.3°N 5.4°W).
+    assert 340_000 < x < 380_000 and 235_000 < y < 275_000
+    text = (
+        "Sondage;X;Y;Faciès\n"
+        f"KH-001;{x:.2f};{y:.2f};Phosphate\n".replace(".", ",")
+        + "KH-002;12;32;Calcaire\n"          # degrees in a Lambert file → explicit error
+        + "KH-003;abc;250000;Marne\n"
+    )
+    seeds, errors = parse_seed_csv(text, crs="EPSG:26191")
+    assert len(seeds) == 1 and seeds[0].id == "KH-001" and seeds[0].class_name == "Phosphate"
+    assert seeds[0].source == "csv"
+    assert abs(seeds[0].lon + 6.906) < 1e-6 and abs(seeds[0].lat - 32.881) < 1e-6
+    assert [e["line"] for e in errors] == [3, 4]
+    assert "WGS 84" in errors[0]["error"]
+
+
+def test_csv_wgs84_rejects_projected_and_unknown_crs():
+    seeds, errors = parse_seed_csv("x,y\n359000,254000\n")
+    assert not seeds and "Lambert Nord Maroc" in errors[0]["error"]
+    seeds, errors = parse_seed_csv("x,y\n1,2\n", crs="EPSG:999999")
+    assert not seeds and "inconnu" in errors[0]["error"]
+    seeds, errors = parse_seed_csv("lon,lat\n-6.9,32.8\n", default_class="Silex")
+    assert seeds[0].class_name == "Silex" and seeds[0].id is None

@@ -20,7 +20,7 @@ from geocore.m4_segmentation import (
     labels_to_geojson,
 )
 
-TRANSFORM = (700000.0, 10.0, 0.0, 3630000.0, 0.0, -10.0)
+TRANSFORM = (10.0, 0.0, 700000.0, 0.0, -10.0, 3630000.0)   # rasterio Affine order
 NAMES = ["Argile", "Phosphate"]
 
 
@@ -55,7 +55,7 @@ def test_vector_utm_area_placement_summary_and_properties(polygons):
 
 def test_vector_geographic_areas_and_filtering():
     labels = np.ones((10, 10), np.int16)
-    transform = (-6.8, 0.0001, 0, 32.8, 0, -0.0001)
+    transform = (0.0001, 0, -6.8, 0, -0.0001, 32.8)
     fc = labels_to_geojson(labels, ["P"], transform, "EPSG:4326")
     feature = fc["features"][0]
     assert shape(feature["geometry"]).bounds == pytest.approx((-6.8, 32.799, -6.799, 32.8))
@@ -104,9 +104,10 @@ def test_shapefile_zip_contains_parts_and_opens(polygons, tmp_path):
         }
         assert archive.read("lithologie.cpg").decode().upper() == "UTF-8"
     frame = gpd.read_file(f"zip://{path}")
-    assert set(frame["class"]) == set(NAMES)
+    assert set(frame["classe"]) == set(NAMES)          # short French dBASE field names
+    assert all(len(c) <= 10 for c in frame.columns)
     assert frame.crs.to_epsg() == 4326
-    assert frame.area_ha.sum() == pytest.approx(0.28)
+    assert frame.surf_ha.sum() == pytest.approx(0.28)
     assert not list(tmp_path.glob("m4_shapefile_*"))
 
 
@@ -118,7 +119,7 @@ def test_mask_tif_roundtrip_and_tags(polygons, tmp_path):
         assert dataset.dtypes == ("uint8",)
         assert dataset.nodata == 0
         assert dataset.crs.to_epsg() == 32629
-        assert dataset.transform == Affine.from_gdal(*TRANSFORM)
+        assert dataset.transform == Affine(*TRANSFORM)
         assert json.loads(dataset.tags()["class_names"]) == NAMES
     with pytest.raises(ValueError, match="255"):
         export_mask_tif(labels, [str(i) for i in range(256)], TRANSFORM, "EPSG:32629",

@@ -27,6 +27,12 @@ def _frame(fc: dict) -> gpd.GeoDataFrame:
     return gpd.GeoDataFrame({"class": [], "code": [], "area_ha": []}, geometry=[], crs="EPSG:4326")
 
 
+# Shapefile (dBASE) field names are limited to 10 characters: use explicit short French names
+# instead of letting GDAL truncate them ("mean_sam_deg" → "mean_sam_d") in the geologist's GIS.
+SHAPEFILE_FIELDS = {"class": "classe", "code": "code", "area_ha": "surf_ha",
+                    "mean_sam_deg": "sam_deg", "color": "couleur"}
+
+
 def export_geojson(fc: dict, path) -> Path:
     destination = _destination(path)
     destination.write_text(json.dumps(fc, ensure_ascii=False, allow_nan=False), encoding="utf-8")
@@ -44,7 +50,9 @@ def export_shapefile_zip(fc: dict, path) -> Path:
     destination = _destination(path)
     with TemporaryDirectory(prefix="m4_shapefile_", dir=destination.parent) as directory:
         shapefile = Path(directory) / "lithologie.shp"
-        _frame(fc).to_file(shapefile, driver="ESRI Shapefile", encoding="UTF-8", index=False)
+        frame = _frame(fc).rename(columns=SHAPEFILE_FIELDS)
+        frame = frame[[c for c in frame.columns if len(c) <= 10]]
+        frame.to_file(shapefile, driver="ESRI Shapefile", encoding="UTF-8", index=False)
         with ZipFile(destination, "w", compression=ZIP_DEFLATED) as archive:
             for suffix in (".shp", ".shx", ".dbf", ".prj", ".cpg"):
                 part = shapefile.with_suffix(suffix)
@@ -59,7 +67,7 @@ def export_mask_tif(labels, class_names, transform, crs, path) -> Path:
     destination = _destination(path)
     with rasterio.open(
         destination, "w", driver="GTiff", height=data.shape[0], width=data.shape[1],
-        count=1, dtype="uint8", nodata=0, crs=crs, transform=Affine.from_gdal(*transform),
+        count=1, dtype="uint8", nodata=0, crs=crs, transform=Affine(*transform),
         compress="deflate",
     ) as dataset:
         dataset.write(data.astype(np.uint8), 1)

@@ -1,0 +1,6 @@
+# Force LF in the repo and working tree: Dockerfiles, shell, nginx and Python files must not get CRLF
+# (core.autocrlf=true on this Windows machine would otherwise convert them on checkout).
+* text=auto eol=lf
+*.pdf binary
+*.png binary
+*.tif binary

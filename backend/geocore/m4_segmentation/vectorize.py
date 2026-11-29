@@ -46,7 +46,7 @@ def labels_to_geojson(
             or min(simplify_m, min_area_m2) < 0):
         raise ValueError("Simplification et surface minimale doivent être positives ou nulles")
     source = CRS.from_user_input(crs)
-    affine = Affine.from_gdal(*transform)
+    affine = Affine(*transform)  # project-wide rasterio Affine order (a, b, c, d, e, f)
     metric = source
     if source.is_geographic:
         x, y = affine @ (data.shape[1] / 2, data.shape[0] / 2)

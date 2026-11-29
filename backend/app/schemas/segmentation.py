@@ -47,6 +47,9 @@ class SegmentationParams(BaseModel):
     # 3° calibrated on the real Khouribga cube (ADR-002): 5° labelled 66 % of the window, 2° 37 %.
     sam_threshold_deg: float = Field(3.0, gt=0, le=30, description="Seuil d'angle spectral (°)")
     weighted_threshold: float = Field(0.05, gt=0, le=1, description="Seuil RMS (réflectance)")
+    sam_auto_coverage: float | None = Field(
+        None, gt=0.05, lt=0.95,
+        description="Seuil SAM automatique : fraction visée de la zone proche d'une classe")
     connectivity: Literal[4, 8] = 8
     spectral_range: Literal["full", "swir"] = Field(
         "full", description="full = VNIR+SWIR HSI ; swir = 2000–2450 nm (minéralogie)")

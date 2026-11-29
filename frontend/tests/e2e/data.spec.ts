@@ -6,7 +6,7 @@ test("Benguerir : recherche des paires EMIT × Sentinel-2 et aperçu d'une scèn
   await page.goto("/");
   await page.getByRole("tab", { name: /Données/ }).click();
 
-  await page.getByLabel("Site").selectOption("benguerir");
+  await page.getByRole("combobox", { name: /^Site/ }).selectOption("benguerir");
   const searched = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/data/search",
     { timeout: 60_000 });
   await page.getByRole("button", { name: "Rechercher", exact: true }).click();

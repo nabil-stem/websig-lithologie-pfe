@@ -2,7 +2,7 @@ import type { SegmentationParams } from "../../api/client";
 import { ABSORPTION_WINDOWS } from "../processing/absorptionFeatures";
 
 export const DEFAULT_PARAMS: SegmentationParams = {
-  method: "region_growing", metric: "sam", sam_threshold_deg: 3, weighted_threshold: 0.05,
+  method: "region_growing", metric: "sam", sam_threshold_deg: 3, sam_auto_coverage: null, weighted_threshold: 0.05,
   connectivity: 8, spectral_range: "full", rw_components: 10, rw_beta: 130, rw_min_probability: 0,
   ndvi_exclusion: true, ndvi_max: 0.3, absorption_validation: true,
   absorption_keys: ["aloh_2205", "co3_2330", "fe3_900"], absorption_k_mad: 3,
@@ -35,13 +35,31 @@ export function SegmentationForm({ params, onChange, classCount, disabled, runni
         {classCount < 2 && <p id="random-walker-help" className="muted small">Random Walker nécessite au moins deux classes avec des graines.</p>}
       </fieldset>
       <label className="field">Seuil SAM : {params.sam_threshold_deg.toLocaleString("fr-FR")}°
-        <input type="range" min={1} max={15} step={0.5} value={params.sam_threshold_deg} disabled={running}
+        <input type="range" min={1} max={15} step={0.5} value={params.sam_threshold_deg}
+          disabled={running || params.sam_auto_coverage !== null}
           aria-valuetext={`${params.sam_threshold_deg} degrés`} onChange={(e) => change("sam_threshold_deg", Number(e.target.value))} />
         <span className="muted small">
-          Recommandé 2–4° pour EMIT à Khouribga (surfaces arides très semblables) : 5° annexe ~⅔ de la
-          zone, 2° est très conservateur. À caler sur des affleurements connus.
+          Mesuré pour EMIT : Khouribga 2–4° (3° ≈ 49 % de la zone), Benguerir 1,5–2° (surfaces plus
+          homogènes : 3° ≈ 80 %). À caler sur des affleurements connus, ou utiliser le seuil automatique.
         </span>
       </label>
+      <label className="field check">
+        <input type="checkbox" checked={params.sam_auto_coverage !== null} disabled={running}
+          onChange={(e) => change("sam_auto_coverage", e.target.checked ? 0.5 : null)} />
+        Seuil automatique adapté au site
+      </label>
+      {params.sam_auto_coverage !== null && (
+        <label className="field">Pixels proches d'une classe (avant connexité et filtres) : {Math.round(params.sam_auto_coverage * 100)} %
+          <input type="range" min={0.2} max={0.8} step={0.05} value={params.sam_auto_coverage} disabled={running}
+            onChange={(e) => change("sam_auto_coverage", Number(e.target.value))} />
+          <span className="muted small">
+            Un seuil fixe ne se transpose pas d'un bassin à l'autre (3° : 49 % de la zone à Khouribga,
+            80 % à Benguerir). Le seuil est déduit des données (50 % → 1,2° à Benguerir, 1,4° à Khouribga) ;
+            la surface finale est plus faible car la connexité, la validation SWIR et la surface minimale
+            s'appliquent ensuite. La valeur retenue figure dans le rapport.
+          </span>
+        </label>
+      )}
       <details>
         <summary>Paramètres avancés</summary>
         <fieldset className="annotation-fieldset annotation-stack" disabled={running}>

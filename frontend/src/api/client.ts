@@ -166,6 +166,7 @@ export interface SegmentationParams {
   method: "region_growing" | "random_walker";
   metric: "sam" | "weighted";
   sam_threshold_deg: number;
+  sam_auto_coverage: number | null;   // site-adaptive SAM threshold (fraction of the zone), null = manual
   weighted_threshold: number;
   connectivity: 4 | 8;
   spectral_range: "full" | "swir";

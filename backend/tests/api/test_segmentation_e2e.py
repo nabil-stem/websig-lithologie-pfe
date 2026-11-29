@@ -237,3 +237,12 @@ def test_calibration_sweep_on_synthetic_ground_truth(cube_job):
     row = next(r for r in out["rows"]
                if r["sam_threshold_deg"] == 3.0 and r["absorption_validation"])
     assert set(row["confusion"]) == set(BLOCKS)
+
+
+def test_adaptive_sam_threshold_targets_a_coverage(client, cube_job):
+    """`sam_auto_coverage` derives the SAM angle from the data (site-adaptive, ADR-003)."""
+    _, low, _ = _run(client, cube_job, {"sam_auto_coverage": 0.3, "min_area_ha": 0})
+    _, high, _ = _run(client, cube_job, {"sam_auto_coverage": 0.8, "min_area_ha": 0})
+    assert low["method"]["threshold_label"].startswith("auto ")
+    total = lambda r: sum(c["propagated_px"] for c in r["classes"])  # noqa: E731
+    assert total(high) > total(low)

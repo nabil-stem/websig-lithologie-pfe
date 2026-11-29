@@ -162,11 +162,26 @@ def run_pipeline(
     else:
         sam = params["metric"] == "sam"
         threshold = np.deg2rad(params["sam_threshold_deg"]) if sam else params["weighted_threshold"]
+        threshold_label = (f"{params['sam_threshold_deg']:.1f}°" if sam
+                           else f"RMS ≤ {params['weighted_threshold']:.3f}")
+        coverage = params.get("sam_auto_coverage")
+        if sam and coverage:
+            # Site-adaptive threshold (ADR-003): a fixed angle does not transfer between basins
+            # (3° labels 49 % at Khouribga but 80 % at Benguerir). Take the angle below which the
+            # target fraction of valid pixels is closest to one of the class references.
+            refs = class_references(cube, used_px, band_mask)
+            nearest = np.nanmin(np.stack([spectral_angle(cube, refs[n], band_mask=band_mask)
+                                          for n in sorted(refs)]), axis=0)
+            values = nearest[allowed & np.isfinite(nearest)]
+            if values.size:
+                auto = float(np.clip(np.quantile(values, coverage), np.deg2rad(0.5),
+                                     np.deg2rad(10.0)))
+                threshold = auto
+                threshold_label = (f"auto {np.degrees(auto):.2f}° ({100 * coverage:.0f} % des "
+                                   "pixels proches d'une classe, avant connexité et filtres)")
         labels, names = grow_regions(
             cube, used_px, threshold=float(threshold), metric=params["metric"],
             connectivity=params["connectivity"], allowed=allowed, band_mask=band_mask)
-        threshold_label = (f"{params['sam_threshold_deg']:.1f}°" if sam
-                           else f"RMS ≤ {params['weighted_threshold']:.3f}")
     counts = {"propagated": _counts(labels, names)}
 
     # 5. SWIR absorption validation (ADR-001) + optional phosphate preset ------------------------

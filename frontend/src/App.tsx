@@ -1,7 +1,7 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Health } from "./api/client";
-import { DataPanelStub } from "./features/data/DataPanelStub";
+import { DataPanel } from "./features/data/DataPanel";
 import { AnnotationPanel } from "./features/annotation/AnnotationPanel";
 import { CoregistrationPanel } from "./features/processing/CoregistrationPanel";
 import { JobProgress } from "./features/processing/JobProgress";
@@ -109,12 +109,18 @@ export default function App() {
     localStorage.setItem(CUBE_KEY, id);
     setCubeJobId(id);
   }, []);
+  // Couple chosen in the Données library, preselected in the Recalage panel.
+  const [preselect, setPreselect] = useState<{ hsi: string; msi: string } | null>(null);
+  const onUseForCoregistration = useCallback((hsi: string, msi: string) => {
+    setPreselect({ hsi, msi });
+    setTab("m3");
+  }, []);
 
   return (
     <div className="app">
       <header className="topbar">
         <h1>
-          WebSIG Lithologie <span className="muted">· Ouled Abdoun, Khouribga</span>
+          WebSIG Lithologie <span className="muted">· Bassins phosphatés — Ouled Abdoun (Khouribga), Gantour (Benguerir)</span>
         </h1>
         <HealthBadge />
       </header>
@@ -133,10 +139,13 @@ export default function App() {
             </button>
           ))}
         </nav>
-        {tab === "data" && <DataPanelStub />}
+        {/* Kept mounted while hidden: the acquisition job and map layers survive tab switches. */}
+        <div hidden={tab !== "data"}>
+          <DataPanel map={map} active={tab === "data"} onUseForCoregistration={onUseForCoregistration} />
+        </div>
         {tab === "m3" && (
           <>
-            <CoregistrationPanel onCubeReady={onCube} />
+            <CoregistrationPanel onCubeReady={onCube} initialHsi={preselect?.hsi} initialMsi={preselect?.msi} />
             <QueueSelfTest />
           </>
         )}
@@ -145,7 +154,8 @@ export default function App() {
         </div>
       </aside>
       <main className="mapwrap">
-        <MapCanvas onClick={(p) => (setLastClick(p), setTab("m4"))} onReady={mapReady.current} />
+        {/* On the Données tab, map clicks belong to the ROI drawing / footprint popups: stay on the tab. */}
+        <MapCanvas onClick={(p) => { if (tab !== "data") { setLastClick(p); setTab("m4"); } }} onReady={mapReady.current} />
       </main>
     </div>
   );

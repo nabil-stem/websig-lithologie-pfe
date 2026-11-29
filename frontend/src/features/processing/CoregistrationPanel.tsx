@@ -18,10 +18,17 @@ function notify(title: string, body: string) {
   }
 }
 
-export function CoregistrationPanel({ onCubeReady }: { onCubeReady?: (jobId: string) => void }) {
+export function CoregistrationPanel({ onCubeReady, initialHsi, initialMsi }: {
+  onCubeReady?: (jobId: string) => void;
+  /** Scene ids preselected from the Données tab (« Utiliser pour le recalage »). */
+  initialHsi?: string;
+  initialMsi?: string;
+}) {
   const [scenes, setScenes] = useState<SceneSummary[]>([]);
-  const [hsiId, setHsiId] = useState("");
-  const [msiId, setMsiId] = useState("");
+  const [hsiId, setHsiId] = useState(initialHsi ?? "");
+  const [msiId, setMsiId] = useState(initialMsi ?? "");
+  useEffect(() => { if (initialHsi) setHsiId(initialHsi); }, [initialHsi]);
+  useEffect(() => { if (initialMsi) setMsiId(initialMsi); }, [initialMsi]);
   const [params, setParams] = useState<CoregistrationParams>(DEFAULTS);
   const [jobId, setJobId] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);

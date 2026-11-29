@@ -219,3 +219,78 @@ ul.annotation-warning { padding-left: 28px; }
   .comparator__opacity { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .comparator__opacity input { flex: 1; min-width: 100px; width: auto; }
 }
+
+/* PFE 1 « Données » tab (T-010): shared panel, field, btn, kv, toast and theme variables above. */
+.data-panel { min-width: 0; }
+.data-section {
+  display: grid; gap: 8px; min-width: 0; margin: 0; padding: 10px 0 0;
+  border: 0; border-top: 1px solid var(--border);
+}
+.data-section > legend, .data-fieldset > legend { font-size: 13px; font-weight: 600; padding: 0; margin-bottom: 6px; }
+.data-section h3 { margin: 0; }
+.data-fieldset { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.data-subtitle { font-size: 12px; margin: 4px 0 0; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.data-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.data-row--spread { justify-content: space-between; }
+.data-row .btn { align-self: auto; }
+.data-panel .field input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+  width: 100%; min-width: 0; background: var(--bg); color: var(--fg); border: 1px solid var(--border);
+  border-radius: 6px; padding: 7px; font: inherit; font-size: 13px; color-scheme: dark;
+}
+.data-panel .field input[aria-invalid="true"] { border-color: var(--err); }
+.data-panel input[type="range"] { accent-color: var(--accent); }
+.data-panel fieldset:disabled { opacity: .6; }
+.data-panel button:focus-visible, .data-panel input:focus-visible, .data-panel select:focus-visible,
+.data-panel summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.data-kv { grid-template-columns: minmax(80px, max-content) minmax(0, 1fr); font-size: 12px; }
+.data-kv dd { overflow-wrap: anywhere; }
+.data-id { overflow-wrap: anywhere; font-size: 11px; }
+.data-hint { margin: 0; color: var(--accent); }
+.data-btn--small { padding: 4px 8px; font-size: 12px; }
+.data-btn--active { border-color: var(--accent); color: var(--accent); }
+.data-btn--danger { background: var(--err); border-color: var(--err); color: #fff; }
+.data-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.data-card {
+  display: grid; gap: 6px; min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--bg);
+}
+.data-card--shown { border-color: #5b9cf5; }
+.data-card--new { border-color: var(--ok); }
+.data-card__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+.data-tag {
+  font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--accent); color: var(--accent);
+  align-self: center;
+}
+.data-empty { border: 1px dashed var(--border); border-radius: 8px; padding: 10px; font-size: 12px; color: var(--muted); }
+.data-empty p { margin: 0 0 6px; color: var(--fg); }
+.data-empty ul { margin: 0; padding-left: 18px; }
+.data-raw > summary { font-size: 13px; padding: 4px 0; }
+.data-rawlist { margin-top: 6px; max-height: 320px; overflow-y: auto; padding-right: 4px; }
+.data-rawlist li { border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.data-warning {
+  border: 1px solid var(--warn); color: var(--warn); border-radius: 6px; padding: 10px; font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.data-warning p { margin: 0 0 6px; }
+.data-warning p:last-child { margin-bottom: 0; }
+.data-warning code { color: var(--fg); }
+.data-confirm { border: 1px solid var(--err); border-radius: 6px; padding: 8px; }
+.data-confirm p { margin: 0 0 6px; }
+.data-done { border: 1px solid var(--ok); border-radius: 8px; padding: 10px; display: grid; gap: 6px; }
+.data-done p { margin: 0; }
+.data-live:empty { display: none; }
+.data-toast { width: 100%; background: none; font: inherit; text-align: left; }
+.data-spinner {
+  display: inline-block; width: 12px; height: 12px; vertical-align: -2px; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent; animation: data-spin .8s linear infinite;
+}
+@keyframes data-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .data-spinner { animation-duration: 2.4s; } }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+@media (max-width: 760px) {
+  .data-panel .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .data-panel .btn { max-width: 100%; }
+}

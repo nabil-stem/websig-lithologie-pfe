@@ -25,8 +25,11 @@ Lancer `cd frontend; npx playwright test` : tout doit être vert. Prévoir les c
 
 | Mesure | Valeur |
 |---|---|
-| Tests automatisés backend | 119 (hors ligne) |
-| Tests E2E navigateur (Playwright, pile Docker réelle) | 4/4 : CSV Lambert, smoke, recalage réel (1,5 min), annotation (20 s) |
+| Tests automatisés backend | 145 (hors ligne) |
+| Tests E2E navigateur (Playwright, pile Docker réelle) | 5/5 : CSV Lambert, smoke, Données Benguerir (catalogues réels), recalage réel (56 s), annotation (18 s) |
+| Recherche catalogues (Benguerir, 7 mois) | 2,4 s — paire EMIT + S2 du 27/11/2023 classée 1re (2,6 h d'écart, 99 % de couverture) |
+| Acquisition S2 fenêtrée (mine de Benguerir 15 × 18 km) | 15 s, aucune tuile complète téléchargée |
+| Tuiles d'aperçu des scènes | 0,07–0,19 s (contre 1,9 s) |
 | Recalage zone de développement (23 × 22 km) | 81 s, COG 258 bandes, 1,16 Go |
 | Segmentation fenêtre 5,5 × 5,3 km, 10 m, 248 bandes | 12–13 s |
 | **Recalage AOI complète** (≈ 47 × 39 km) | **5 min 19 s** ; COG 258 bandes 4767 × 3982 (3,87 Go) ; translation (hold-out affine 0,317 ≈ translation 0,319 px) ; décalage −6,9 m N, +0,6 m E ; RMSE 22,1 → 20,7 m — **reproduit l'étude de référence** (99/70/70 fenêtres, dy +0,117) |

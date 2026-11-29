@@ -23,7 +23,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "chromium", testMatch: /(?:smoke|csv-errors)\.spec\.ts/ },
+    { name: "chromium", testMatch: /(?:smoke|csv-errors|data)\.spec\.ts/ },
     { name: "cube", testMatch: /coregistration\.spec\.ts/ },
     {
       name: "annotation",

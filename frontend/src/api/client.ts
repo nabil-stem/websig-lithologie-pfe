@@ -233,3 +233,85 @@ export const annotationApi = {
   fileUrl: (id: string, name: string) =>
     `/api/processing/files/${encodeURIComponent(id)}/${encodeURIComponent(name)}`,
 };
+
+// ---------------------------------------------------------------------------------------------
+// PFE 1 — « Données » tab (T-010): site catalogue, EMIT × Sentinel-2 search, acquisition, library.
+// Base `/api/data`. Shares `request`, `json` and `JobAccepted` above; acquisition jobs are polled
+// with the existing `api.job` / `useJob` and cancelled with `api.cancelJob`.
+
+export type Bbox = [number, number, number, number]; // [west, south, east, north] in EPSG:4326 degrees
+
+export interface Site { id: string; name: string; basin: string; bbox: Bbox; note?: string }
+
+export interface CredentialsStatus { earthdata: "token" | "netrc" | "missing" }
+
+export type SearchSensor = "EMIT" | "SENTINEL2";
+
+export interface SearchRequest {
+  bbox: Bbox;
+  date_from: string; // YYYY-MM-DD
+  date_to: string; // YYYY-MM-DD
+  max_cloud: number;
+  sensors: SearchSensor[];
+  max_pair_gap_days: number;
+}
+
+export interface EmitGranule {
+  id: string;
+  datetime: string;
+  cloud_cover: number | null;
+  coverage_pct: number;
+  footprint: import("geojson").Polygon;
+  size_bytes: number | null;
+  requires_auth: true;
+}
+
+export interface S2Item {
+  id: string;
+  datetime: string;
+  cloud_cover: number | null;
+  coverage_pct: number;
+  footprint: import("geojson").Polygon;
+  mgrs: string;
+  requires_auth: false;
+}
+
+/** `score`: lower is better (gap, clouds and missing coverage penalties). */
+export interface ScenePair {
+  emit_id: string;
+  s2_ids: string[];
+  gap_hours: number;
+  emit_cloud: number | null;
+  s2_cloud_max: number | null;
+  coverage_pct: number;
+  score: number;
+}
+
+export interface SearchResponse { emit: EmitGranule[]; sentinel2: S2Item[]; pairs: ScenePair[] }
+
+export interface AcquireRequest {
+  label: string; // short slug used in scene ids, e.g. "benguerir-center"
+  bbox: Bbox;
+  emit_id?: string | null;
+  s2_ids: string[];
+}
+
+/** `JobStatus.result` of a succeeded acquisition job. */
+export interface AcquireResult { scenes: string[] }
+
+export interface SceneInfo { bounds_wgs84: Bbox; count: number; descriptions: string[] }
+
+const sceneUrl = (id: string) => `/api/data/scenes/${encodeURIComponent(id)}`;
+
+export const dataApi = {
+  sites: () => request<Site[]>("/api/data/sites"),
+  credentials: () => request<CredentialsStatus>("/api/data/credentials/status"),
+  search: (body: SearchRequest, signal?: AbortSignal) =>
+    request<SearchResponse>("/api/data/search", { ...json(body), signal }),
+  acquire: (body: AcquireRequest) => request<JobAccepted>("/api/data/acquire", json(body)),
+  scenes: () => request<SceneSummary[]>("/api/data/scenes"),
+  deleteScene: (id: string) => request<void>(sceneUrl(id), { method: "DELETE" }),
+  sceneInfo: (id: string) => request<SceneInfo>(`${sceneUrl(id)}/info`),
+  /** XYZ PNG template; `bands` = three 1-based indexes, e.g. "3,2,1". */
+  sceneTileUrl: (id: string, bands: string) => `${sceneUrl(id)}/tiles/{z}/{x}/{y}.png?bands=${bands}`,
+};

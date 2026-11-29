@@ -211,5 +211,3 @@ Les rasters, les résultats, `.env` et les identifiants restent hors du dépôt.
 | [Scénario de démonstration](docs/DEMO_SOUTENANCE.md) | Parcours de présentation du projet |
 | [Décisions scientifiques et techniques](docs/decisions/) | Hypothèses, paramètres et justifications |
 | [Contexte et feuille de route](docs/CONTEXT.md) | Cahier des charges et avancement |
-
-Avant de contribuer, consulter les [règles du dépôt](CLAUDE.md) et les [instructions aux agents](AGENTS.md).

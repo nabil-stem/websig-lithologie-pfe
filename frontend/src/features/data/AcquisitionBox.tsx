@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { Polygon } from "geojson";
 import { api, dataApi, isFinal, type AcquireResult, type Bbox, type CredentialsStatus, type EmitGranule, type S2Item, type ScenePair } from "../../api/client";
 import { JobProgress } from "../processing/JobProgress";
 import { useJob } from "../processing/useJob";
@@ -8,6 +9,8 @@ export interface AcquisitionDraft {
   key: string;
   pair: ScenePair;
   bbox: Bbox;
+  /** Drawn polygon, sent instead of the bbox for a strict clip. */
+  roi: Polygon | null;
   defaultLabel: string;
   emit: EmitGranule | undefined;
   s2: S2Item[];
@@ -53,7 +56,7 @@ export function AcquisitionBox({ draft, credentials, onRunningChange, onSucceede
     setSubmitting(true);
     try {
       const accepted = await dataApi.acquire({
-        label, bbox: draft.bbox, emit_id: includeEmit ? draft.pair.emit_id : null, s2_ids: draft.pair.s2_ids,
+        label, ...(draft.roi ? { roi: draft.roi } : { bbox: draft.bbox }), emit_id: includeEmit ? draft.pair.emit_id : null, s2_ids: draft.pair.s2_ids,
       });
       setJobId(accepted.job_id);
     } catch (e) {
@@ -80,6 +83,10 @@ export function AcquisitionBox({ draft, credentials, onRunningChange, onSucceede
         <dd>{draft.emit ? fmtDateTime(draft.emit.datetime) : "—"} <span className="mono data-id">{draft.pair.emit_id}</span></dd>
         <dt>Sentinel-2</dt>
         <dd>{draft.s2.length ? draft.s2.map((i) => i.mgrs).join(", ") : draft.pair.s2_ids.join(", ")}</dd>
+        <dt>Découpage</dt>
+        <dd>{draft.roi
+          ? `polygone (${draft.roi.coordinates[0].length - 1} sommets) : pixels hors polygone mis à « sans donnée »`
+          : "rectangle de l'emprise"}</dd>
       </dl>
       <fieldset className="data-fieldset" disabled={running}>
         <legend className="visually-hidden">Paramètres de l'acquisition</legend>

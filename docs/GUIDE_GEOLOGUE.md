@@ -2,6 +2,18 @@
 
 WebSIG : **http://localhost:8080** (pile Docker démarrée par `docker compose up -d`).
 
+## 0. Choisir la zone et acquérir les images (onglet « Données »)
+1. Choisir un **site** du catalogue, ou dessiner l'emprise sur la carte : **Rectangle** (cliquer-glisser)
+   ou **Polygone** pour suivre un contour de gisement. Polygone : un clic par sommet (la carte reste
+   déplaçable en glissant), fermer en cliquant sur le premier sommet, par double-clic ou *Entrée* ;
+   *Retour arrière* retire le dernier sommet, *Échap* annule. Sur tablette, utiliser les boutons
+   « Terminer le polygone » et « Retirer le dernier sommet ». Un contour qui se recoupe est refusé.
+2. **Rechercher** : les catalogues sont interrogés sur le rectangle englobant ; les paires EMIT ×
+   Sentinel-2 du même jour sont proposées en premier.
+3. **Acquérir et préparer** : avec un polygone, le découpage est strict — les pixels hors du polygone
+   deviennent « sans donnée » et ne sont jamais utilisés par le recalage, la segmentation ni la
+   validation de terrain.
+
 ## 1. Recaler et fusionner (onglet « Recalage »)
 1. Choisir l'image hyperspectrale (EMIT) et la référence Sentinel-2 de la même zone.
 2. **Lancer le recalage**. La barre de progression suit la tâche ; une notification signale la fin

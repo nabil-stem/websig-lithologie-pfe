@@ -1,19 +1,29 @@
 import { useMemo } from "react";
+import type { Polygon } from "geojson";
 import type { Bbox, Site } from "../../api/client";
-import { bboxSizeKm, fmt, fmtBbox } from "./dataUtils";
+import { bboxSizeKm, fmt, fmtBbox, MAX_ROI_VERTICES, polygonAreaKm2 } from "./dataUtils";
 
 const LARGE_AREA_KM2 = 10_000;
 
-/** 1. Zone: catalogue site (grouped by basin) or a rectangle drawn on the map. */
-export function ZoneSection({ sites, sitesError, siteId, bbox, drawing, disabled, onSelectSite, onToggleDraw }: {
+export type DrawMode = "rect" | "polygon";
+
+/** 1. Zone: catalogue site (grouped by basin), a rectangle or a polygon drawn on the map. */
+export function ZoneSection({
+  sites, sitesError, siteId, bbox, roi, drawing, polygonProgress, disabled,
+  onSelectSite, onToggleDraw, onFinishPolygon, onUndoVertex,
+}: {
   sites: Site[];
   sitesError: string | null;
   siteId: string;
   bbox: Bbox | null;
-  drawing: boolean;
+  roi: Polygon | null;
+  drawing: DrawMode | null;
+  polygonProgress: { vertices: number; error: string | null };
   disabled: boolean;
   onSelectSite: (site: Site | null) => void;
-  onToggleDraw: () => void;
+  onToggleDraw: (mode: DrawMode) => void;
+  onFinishPolygon: () => void;
+  onUndoVertex: () => void;
 }) {
   const basins = useMemo(() => {
     const groups = new Map<string, Site[]>();
@@ -22,6 +32,8 @@ export function ZoneSection({ sites, sitesError, siteId, bbox, drawing, disabled
   }, [sites]);
   const size = bbox ? bboxSizeKm(bbox) : null;
   const site = sites.find((s) => s.id === siteId);
+  const vertices = roi ? roi.coordinates[0].length - 1 : 0;
+  const area = roi ? polygonAreaKm2(roi) : size?.area_km2;
 
   return (
     <fieldset className="data-section" disabled={disabled}>
@@ -41,30 +53,62 @@ export function ZoneSection({ sites, sitesError, siteId, bbox, drawing, disabled
       {sitesError && <p className="error small" role="alert">{sitesError}</p>}
 
       <div className="data-row">
-        <span className="muted small">ou</span>
-        <button type="button" className={`btn btn--ghost ${drawing ? "data-btn--active" : ""}`}
-          aria-pressed={drawing} onClick={onToggleDraw}>
-          {drawing ? "Annuler le dessin" : "Dessiner une emprise"}
+        <span className="muted small">ou dessiner</span>
+        <button type="button" className={`btn btn--ghost ${drawing === "rect" ? "data-btn--active" : ""}`}
+          aria-pressed={drawing === "rect"} onClick={() => onToggleDraw("rect")}>
+          {drawing === "rect" ? "Annuler le rectangle" : "Rectangle"}
+        </button>
+        <button type="button" className={`btn btn--ghost ${drawing === "polygon" ? "data-btn--active" : ""}`}
+          aria-pressed={drawing === "polygon"} onClick={() => onToggleDraw("polygon")}>
+          {drawing === "polygon" ? "Annuler le polygone" : "Polygone"}
         </button>
       </div>
-      {drawing && (
+      {drawing === "rect" && (
         <p className="data-hint small" role="status">
           Cliquez-glissez sur la carte pour tracer le rectangle. Échap annule. Le déplacement de la carte est
           suspendu pendant le dessin.
         </p>
       )}
+      {drawing === "polygon" && (
+        <div className="data-polygon-draw">
+          <p className="data-hint small" role="status">
+            Cliquez (ou touchez) chaque sommet ; la carte reste déplaçable en glissant. Fermez en cliquant sur le
+            premier sommet, par double-clic ou Entrée. Retour arrière retire le dernier sommet, Échap annule.
+            {" "}<strong>{polygonProgress.vertices} sommet(s)</strong> (max. {MAX_ROI_VERTICES}).
+          </p>
+          {polygonProgress.error && <p className="error small" role="alert">{polygonProgress.error}</p>}
+          <div className="data-row">
+            <button type="button" className="btn" disabled={polygonProgress.vertices < 3} onClick={onFinishPolygon}>
+              Terminer le polygone
+            </button>
+            <button type="button" className="btn btn--ghost" disabled={polygonProgress.vertices === 0}
+              onClick={onUndoVertex}>
+              Retirer le dernier sommet
+            </button>
+          </div>
+        </div>
+      )}
 
       {bbox && size ? (
         <dl className="kv data-kv">
-          <dt>Emprise (O, S, E, N)</dt>
+          <dt>Forme</dt>
+          <dd>{roi ? `polygone, ${vertices} sommets — découpage strict (hors polygone = nodata)` : "rectangle"}</dd>
+          <dt>{roi ? "Emprise englobante (O, S, E, N)" : "Emprise (O, S, E, N)"}</dt>
           <dd className="mono">{fmtBbox(bbox)}</dd>
           <dt>Taille approx.</dt>
           <dd>
-            {fmt(size.width_km, 1)} × {fmt(size.height_km, 1)} km (≈ {fmt(size.area_km2, 0)} km²)
+            {fmt(size.width_km, 1)} × {fmt(size.height_km, 1)} km (≈ {fmt(area ?? 0, area !== undefined && area < 10 ? 1 : 0)} km²
+            {roi ? " dans le polygone" : ""})
           </dd>
         </dl>
       ) : (
-        <p className="muted small">Aucune emprise : choisissez un site ou dessinez un rectangle.</p>
+        <p className="muted small">Aucune emprise : choisissez un site, ou dessinez un rectangle ou un polygone.</p>
+      )}
+      {roi && (
+        <p className="muted small">
+          La recherche porte sur l'emprise englobante ; à l'acquisition, les pixels hors du polygone deviennent
+          « sans donnée » et ne sont jamais utilisés par le recalage ni la segmentation.
+        </p>
       )}
       {size && size.area_km2 > LARGE_AREA_KM2 && (
         <p className="data-hint small">

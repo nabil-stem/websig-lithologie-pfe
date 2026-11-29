@@ -354,7 +354,9 @@ export interface SearchResponse { emit: EmitGranule[]; sentinel2: S2Item[]; pair
 
 export interface AcquireRequest {
   label: string; // short slug used in scene ids, e.g. "benguerir-center"
-  bbox: Bbox;
+  bbox?: Bbox | null;
+  /** Polygon drawn on the map (WGS 84): strict clipping, pixels outside → nodata. Bbox derived from it. */
+  roi?: import("geojson").Polygon | null;
   emit_id?: string | null;
   s2_ids: string[];
 }

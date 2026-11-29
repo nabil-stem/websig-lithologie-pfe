@@ -107,3 +107,59 @@ export function dataError(error: unknown, fallback: string): string {
   if (error instanceof TypeError) return "API injoignable : vérifiez que le serveur est démarré.";
   return fallback;
 }
+
+// ---- Polygon ROI (spec M1/M2: polygon drawn on the map, strict clipping server-side) ----
+
+export type LonLat = [number, number];
+/** Same limit as the API (`geocore.io.clip.MAX_VERTICES`). */
+export const MAX_ROI_VERTICES = 500;
+
+/** Closed GeoJSON ring from the drawn vertices (coordinates rounded to 1e-6°, ≈ 0.1 m). */
+export function verticesPolygon(vertices: LonLat[]): Polygon {
+  const r = (v: number) => Math.round(v * 1e6) / 1e6;
+  const ring = vertices.map(([x, y]) => [r(x), r(y)] as LonLat);
+  return { type: "Polygon", coordinates: [[...ring, ring[0]]] };
+}
+
+export function polygonBbox(p: Polygon): Bbox {
+  return featuresBbox([{ type: "Feature", geometry: p, properties: {} }]) as Bbox;
+}
+
+const cross = (o: LonLat, a: LonLat, b: LonLat) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+function segmentsCross(a: LonLat, b: LonLat, c: LonLat, d: LonLat): boolean {
+  const d1 = cross(c, d, a), d2 = cross(c, d, b), d3 = cross(a, b, c), d4 = cross(a, b, d);
+  return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+}
+
+/** True when two non-adjacent edges of the closed ring cross (the API rejects such polygons). */
+export function selfIntersects(vertices: LonLat[]): boolean {
+  const n = vertices.length;
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue; // edges sharing the closing vertex
+      if (segmentsCross(vertices[i], vertices[(i + 1) % n], vertices[j], vertices[(j + 1) % n])) return true;
+    }
+  }
+  return false;
+}
+
+/** Approximate area (km²) of a small lon/lat ring: shoelace on a local equirectangular projection. */
+export function polygonAreaKm2(p: Polygon): number {
+  const ring = p.coordinates[0];
+  const midLat = (ring.reduce((s, c) => s + c[1], 0) / ring.length) * (Math.PI / 180);
+  const kx = 111.32 * Math.cos(midLat), ky = 110.57;
+  let twice = 0;
+  for (let i = 0; i < ring.length - 1; i++) {
+    twice += ring[i][0] * kx * ring[i + 1][1] * ky - ring[i + 1][0] * kx * ring[i][1] * ky;
+  }
+  return Math.abs(twice) / 2;
+}
+
+/** Why the drawn vertices cannot close into a valid ROI, or null when they can. */
+export function polygonError(vertices: LonLat[]): string | null {
+  if (vertices.length < 3) return "Au moins 3 sommets sont nécessaires.";
+  if (vertices.length > MAX_ROI_VERTICES) return `${MAX_ROI_VERTICES} sommets au maximum.`;
+  if (selfIntersects(vertices)) return "Le contour se recoupe : corrigez le dernier sommet (Retour arrière).";
+  if (polygonAreaKm2(verticesPolygon(vertices)) < 0.01) return "Polygone trop petit (moins de 1 ha).";
+  return null;
+}

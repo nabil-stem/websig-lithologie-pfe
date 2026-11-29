@@ -1,5 +1,6 @@
 // PFE 1 « Données » tab (T-010): zone → search → recommended EMIT × S2 pairs → acquisition job → scene library.
 import type { Map as MlMap } from "maplibre-gl";
+import type { Polygon } from "geojson";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   dataApi,
@@ -13,12 +14,14 @@ import {
 } from "../../api/client";
 import { AcquisitionBox, type AcquisitionDraft } from "./AcquisitionBox";
 import { CredentialsBanner } from "./CredentialsBanner";
-import { useFootprintLayer, useRoiLayer, useScenePreviews, type FootprintCollection, type ScenePreview } from "./DataLayers";
-import { compactDate, dataError, featuresBbox, fitBbox, fmtDateTime, rgbBands, sameBbox } from "./dataUtils";
+import {
+  useFootprintLayer, usePolygonDraw, useRoiLayer, useScenePreviews, type FootprintCollection, type ScenePreview,
+} from "./DataLayers";
+import { compactDate, dataError, featuresBbox, fitBbox, fmtDateTime, polygonBbox, rgbBands, sameBbox } from "./dataUtils";
 import { SceneLibrary, type SceneCouple } from "./SceneLibrary";
 import { criteriaError, DEFAULT_CRITERIA, SearchForm, type SearchCriteria } from "./SearchForm";
 import { SearchResults } from "./SearchResults";
-import { ZoneSection } from "./ZoneSection";
+import { ZoneSection, type DrawMode } from "./ZoneSection";
 
 const NO_FOOTPRINTS: FootprintCollection = { type: "FeatureCollection", features: [] };
 
@@ -32,12 +35,15 @@ export function DataPanel({ map, active, onUseForCoregistration }: {
   const [sitesError, setSitesError] = useState<string | null>(null);
   const [siteId, setSiteId] = useState("");
   const [bbox, setBbox] = useState<Bbox | null>(null);
-  const [drawing, setDrawing] = useState(false);
+  const [roi, setRoi] = useState<Polygon | null>(null); // drawn polygon (bbox = its bounds)
+  const [drawing, setDrawing] = useState<DrawMode | null>(null);
+  const [polygonProgress, setPolygonProgress] = useState<{ vertices: number; error: string | null }>(
+    { vertices: 0, error: null });
   // 2–3. Search
   const [criteria, setCriteria] = useState<SearchCriteria>(DEFAULT_CRITERIA);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
-  const [search, setSearch] = useState<{ request: SearchRequest; siteId: string; response: SearchResponse } | null>(null);
+  const [search, setSearch] = useState<{ request: SearchRequest; siteId: string; roi: Polygon | null; response: SearchResponse } | null>(null);
   const [shown, setShown] = useState<{ key: string; emit: string[]; s2: string[] } | null>(null);
   const abort = useRef<AbortController | null>(null);
   // 4–5. Credentials and acquisition
@@ -86,15 +92,24 @@ export function DataPanel({ map, active, onUseForCoregistration }: {
   useEffect(() => { void refreshScenes(); }, [refreshScenes]);
 
   // Leaving the tab ends the drawing mode (the map is shared with the other tabs).
-  useEffect(() => { if (!active) setDrawing(false); }, [active]);
+  useEffect(() => { if (!active) setDrawing(null); }, [active]);
 
   // ---- Map layers ----
   const onDrawn = useCallback((b: Bbox) => {
     setBbox(b);
+    setRoi(null);
     setSiteId("");
-    setDrawing(false);
+    setDrawing(null);
   }, []);
-  const onDrawCancel = useCallback(() => setDrawing(false), []);
+  const onPolygonDrawn = useCallback((p: Polygon) => {
+    setRoi(p);
+    setBbox(polygonBbox(p));
+    setSiteId("");
+    setDrawing(null);
+  }, []);
+  const onDrawCancel = useCallback(() => setDrawing(null), []);
+  const onPolygonProgress = useCallback((vertices: number, error: string | null) =>
+    setPolygonProgress({ vertices, error }), []);
   useScenePreviews(map, previews, active);
   const footprints = useMemo<FootprintCollection>(() => {
     if (!shown || !search) return NO_FOOTPRINTS;
@@ -114,7 +129,10 @@ export function DataPanel({ map, active, onUseForCoregistration }: {
     };
   }, [shown, search]);
   useFootprintLayer(map, footprints, active);
-  useRoiLayer(map, { bbox, visible: active, drawing: drawing && active, onDrawn, onCancel: onDrawCancel });
+  useRoiLayer(map, { bbox, roi, visible: active && drawing !== "polygon", drawing: drawing === "rect" && active,
+    onDrawn, onCancel: onDrawCancel });
+  const polygonDraw = usePolygonDraw(map, { drawing: drawing === "polygon" && active, onDrawn: onPolygonDrawn,
+    onCancel: onDrawCancel, onProgress: onPolygonProgress });
 
   // Framing requested before MapLibre's `load` event (map still null, e.g. slow basemap) is kept and
   // applied as soon as the map is ready; otherwise ROI / previews are drawn off-screen (found by E2E).
@@ -132,9 +150,10 @@ export function DataPanel({ map, active, onUseForCoregistration }: {
 
   // ---- Handlers ----
   const selectSite = (site: Site | null) => {
-    setDrawing(false);
+    setDrawing(null);
     setSiteId(site?.id ?? "");
     if (!site) return;
+    setRoi(null);
     setBbox(site.bbox);
     frame(site.bbox);
   };
@@ -155,7 +174,7 @@ export function DataPanel({ map, active, onUseForCoregistration }: {
     try {
       const response = await dataApi.search(request, controller.signal);
       if (controller.signal.aborted) return;
-      setSearch({ request, siteId, response });
+      setSearch({ request, siteId, roi, response });
     } catch (e) {
       if (!controller.signal.aborted) setSearchError(dataError(e, "La recherche a échoué."));
     } finally {
@@ -190,13 +209,14 @@ export function DataPanel({ map, active, onUseForCoregistration }: {
     if (!search) return;
     const emit = search.response.emit.find((g) => g.id === pair.emit_id);
     const site = sites.find((s) => s.id === search.siteId);
-    const defaultLabel = site && sameBbox(site.bbox, search.request.bbox)
+    const defaultLabel = site && !search.roi && sameBbox(site.bbox, search.request.bbox)
       ? site.id
       : `zone-${compactDate(emit?.datetime ?? new Date().toISOString())}`;
     setDraft({
       key: `${pair.emit_id}:${pair.s2_ids.join("+")}`,
       pair,
       bbox: search.request.bbox,
+      roi: search.roi,
       defaultLabel,
       emit,
       s2: search.response.sentinel2.filter((i) => pair.s2_ids.includes(i.id)),
@@ -265,8 +285,10 @@ export function DataPanel({ map, active, onUseForCoregistration }: {
       </p>
       <CredentialsBanner status={credentials} error={credentialsError} />
 
-      <ZoneSection sites={sites} sitesError={sitesError} siteId={siteId} bbox={bbox} drawing={drawing}
-        disabled={searching} onSelectSite={selectSite} onToggleDraw={() => setDrawing((d) => !d)} />
+      <ZoneSection sites={sites} sitesError={sitesError} siteId={siteId} bbox={bbox} roi={roi} drawing={drawing}
+        polygonProgress={polygonProgress} disabled={searching} onSelectSite={selectSite}
+        onToggleDraw={(mode) => setDrawing((d) => (d === mode ? null : mode))}
+        onFinishPolygon={polygonDraw.finish} onUndoVertex={polygonDraw.undo} />
 
       <SearchForm criteria={criteria} onChange={setCriteria} canSearch={!!bbox && !drawing && !formError}
         searching={searching} blockedReason={blockedReason} onSearch={() => void runSearch()} onAbort={abortSearch} />

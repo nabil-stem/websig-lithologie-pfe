@@ -7,9 +7,9 @@ import {
   type MapLayerMouseEvent,
   type MapMouseEvent, type MapTouchEvent,
 } from "maplibre-gl";
-import type { FeatureCollection, Polygon } from "geojson";
+import type { Feature, FeatureCollection, Polygon } from "geojson";
 import { dataApi, type Bbox } from "../../api/client";
-import { bboxCollection } from "./dataUtils";
+import { bboxCollection, polygonError, verticesPolygon, type LonLat } from "./dataUtils";
 
 export const ROI_LAYER = "data-roi";
 const ROI_FILL = "data-roi-fill";
@@ -21,6 +21,13 @@ const RASTER_BEFORE = "aoi-line";
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 const MIN_DRAG_PX = 6;
+const DRAFT = "data-roi-draft";
+const CLOSE_PX = 12; // a click this close to the first vertex closes the polygon
+
+/** Saved ROI: the drawn polygon when there is one, else the search rectangle. */
+const roiCollection = (bbox: Bbox | null, roi: Polygon | null): FeatureCollection =>
+  roi ? { type: "FeatureCollection", features: [{ type: "Feature", geometry: roi, properties: {} }] }
+    : bboxCollection(bbox);
 
 const setVisibility = (map: MlMap, ids: string[], visible: boolean) => {
   for (const id of ids) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
@@ -40,9 +47,10 @@ function cornersToBbox(a: LngLat, b: LngLat): Bbox {
  * While `drawing`: crosshair cursor, drag-pan disabled, one rectangle per activation, Échap cancels.
  */
 export function useRoiLayer(map: MlMap | null, opts: {
-  bbox: Bbox | null; visible: boolean; drawing: boolean; onDrawn: (bbox: Bbox) => void; onCancel: () => void;
+  bbox: Bbox | null; roi: Polygon | null; visible: boolean; drawing: boolean;
+  onDrawn: (bbox: Bbox) => void; onCancel: () => void;
 }) {
-  const { bbox, visible, drawing } = opts;
+  const { bbox, roi, visible, drawing } = opts;
   const latest = useRef(opts);
   latest.current = opts;
 
@@ -60,8 +68,8 @@ export function useRoiLayer(map: MlMap | null, opts: {
   }, [map]);
 
   useEffect(() => {
-    if (map) (map.getSource(ROI_LAYER) as GeoJSONSource | undefined)?.setData(bboxCollection(bbox));
-  }, [map, bbox]);
+    if (map) (map.getSource(ROI_LAYER) as GeoJSONSource | undefined)?.setData(roiCollection(bbox, roi));
+  }, [map, bbox, roi]);
 
   useEffect(() => {
     if (map) setVisibility(map, [ROI_FILL, ROI_LAYER], visible);
@@ -95,7 +103,7 @@ export function useRoiLayer(map: MlMap | null, opts: {
       const a = start, b = current;
       start = current = null;
       if (Math.abs(a.x - b.x) < MIN_DRAG_PX || Math.abs(a.y - b.y) < MIN_DRAG_PX) {
-        source()?.setData(bboxCollection(latest.current.bbox)); // too small: keep drawing
+        source()?.setData(roiCollection(latest.current.bbox, latest.current.roi)); // too small: keep drawing
         return;
       }
       latest.current.onDrawn(cornersToBbox(a.lngLat, b.lngLat));
@@ -136,9 +144,139 @@ export function useRoiLayer(map: MlMap | null, opts: {
       document.removeEventListener("keydown", key);
       canvas.style.cursor = previousCursor;
       if (panWasEnabled) map.dragPan.enable();
-      source()?.setData(bboxCollection(latest.current.bbox));
+      source()?.setData(roiCollection(latest.current.bbox, latest.current.roi));
     };
   }, [map, drawing]);
+}
+
+export interface PolygonDrawControls { finish: () => void; undo: () => void }
+
+const isTyping = (target: EventTarget | null) =>
+  target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+
+/**
+ * Polygon ROI drawing: each click (or tap) adds a vertex; dragging still pans the map.
+ * Closes on a click on the first vertex, a double-click or Entrée; Retour arrière removes the last
+ * vertex, Échap cancels. `onProgress` reports the vertex count and why the ring cannot close yet.
+ */
+export function usePolygonDraw(map: MlMap | null, opts: {
+  drawing: boolean; onDrawn: (roi: Polygon) => void; onCancel: () => void;
+  onProgress: (vertices: number, error: string | null) => void;
+}): PolygonDrawControls {
+  const { drawing } = opts;
+  const latest = useRef(opts);
+  latest.current = opts;
+  const session = useRef<PolygonDrawControls>({ finish: () => {}, undo: () => {} });
+  // Stable object whose methods always reach the current drawing session.
+  const stable = useRef<PolygonDrawControls>({
+    finish: () => session.current.finish(), undo: () => session.current.undo() });
+
+  useEffect(() => {
+    if (!map) return;
+    map.addSource(DRAFT, { type: "geojson", data: EMPTY });
+    map.addLayer({ id: `${DRAFT}-fill`, type: "fill", source: DRAFT, filter: ["==", ["geometry-type"], "Polygon"],
+      paint: { "fill-color": "#4fc3f7", "fill-opacity": 0.12 } });
+    map.addLayer({ id: `${DRAFT}-line`, type: "line", source: DRAFT, filter: ["==", ["geometry-type"], "LineString"],
+      paint: { "line-color": "#4fc3f7", "line-width": 2.5 } });
+    map.addLayer({ id: `${DRAFT}-vertex`, type: "circle", source: DRAFT, filter: ["==", ["geometry-type"], "Point"],
+      paint: { "circle-radius": ["case", ["get", "first"], 7, 4.5], "circle-color": "#ffffff",
+        "circle-stroke-color": "#0277bd", "circle-stroke-width": 2 } });
+    return () => {
+      for (const id of [`${DRAFT}-vertex`, `${DRAFT}-line`, `${DRAFT}-fill`]) if (map.getLayer(id)) map.removeLayer(id);
+      if (map.getSource(DRAFT)) map.removeSource(DRAFT);
+    };
+  }, [map]);
+
+  useEffect(() => {
+    if (!map || !drawing) return;
+    const canvas = map.getCanvas();
+    const previousCursor = canvas.style.cursor;
+    canvas.style.cursor = "crosshair";
+    const zoomWasEnabled = map.doubleClickZoom.isEnabled();
+    map.doubleClickZoom.disable();
+    let vertices: LonLat[] = [];
+    let hover: LonLat | null = null;
+
+    const render = () => {
+      const line = hover ? [...vertices, hover] : vertices;
+      const features: Feature[] = vertices.map((c, i) => ({
+        type: "Feature", geometry: { type: "Point", coordinates: c }, properties: { first: i === 0 } }));
+      if (line.length >= 2) features.push({ type: "Feature", properties: {},
+        geometry: { type: "LineString", coordinates: line.length >= 3 ? [...line, line[0]] : line } });
+      if (line.length >= 3) features.push({ type: "Feature", properties: {}, geometry: verticesPolygon(line) });
+      (map.getSource(DRAFT) as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features });
+    };
+    const report = (error: string | null = null) => latest.current.onProgress(vertices.length, error);
+    const finish = () => {
+      const error = polygonError(vertices);
+      if (error) report(error);
+      else latest.current.onDrawn(verticesPolygon(vertices));
+    };
+    const undo = () => {
+      vertices = vertices.slice(0, -1);
+      render();
+      report();
+    };
+    session.current = { finish, undo };
+    const distancePx = (a: LonLat, x: number, y: number) => {
+      const p = map.project(a);
+      return Math.hypot(p.x - x, p.y - y);
+    };
+
+    const click = (e: MapMouseEvent) => {
+      if (vertices.length >= 3 && distancePx(vertices[0], e.point.x, e.point.y) <= CLOSE_PX) {
+        finish();
+        return;
+      }
+      const c = e.lngLat.wrap();
+      vertices = [...vertices, [c.lng, Math.max(-85, Math.min(85, c.lat))]];
+      render();
+      report();
+    };
+    // A double-click is click, click, dblclick: drop the duplicate vertex, then close.
+    const dblclick = (e: MapMouseEvent) => {
+      e.preventDefault();
+      const n = vertices.length;
+      if (n >= 2 && distancePx(vertices[n - 2], e.point.x, e.point.y) <= MIN_DRAG_PX) vertices = vertices.slice(0, -1);
+      render();
+      finish();
+    };
+    const move = (e: MapMouseEvent) => {
+      if (!vertices.length) return;
+      const c = e.lngLat.wrap();
+      hover = [c.lng, c.lat];
+      render();
+    };
+    const out = () => {
+      hover = null;
+      render();
+    };
+    const key = (e: KeyboardEvent) => {
+      if (isTyping(e.target)) return;
+      if (e.key === "Escape") { e.preventDefault(); latest.current.onCancel(); }
+      else if (e.key === "Enter") { e.preventDefault(); finish(); }
+      else if (e.key === "Backspace") { e.preventDefault(); undo(); }
+    };
+    map.on("click", click);
+    map.on("dblclick", dblclick);
+    map.on("mousemove", move);
+    map.on("mouseout", out);
+    document.addEventListener("keydown", key);
+    report();
+    return () => {
+      map.off("click", click);
+      map.off("dblclick", dblclick);
+      map.off("mousemove", move);
+      map.off("mouseout", out);
+      document.removeEventListener("keydown", key);
+      canvas.style.cursor = previousCursor;
+      if (zoomWasEnabled) map.doubleClickZoom.enable();
+      session.current = { finish: () => {}, undo: () => {} };
+      (map.getSource(DRAFT) as GeoJSONSource | undefined)?.setData(EMPTY);
+    };
+  }, [map, drawing]);
+
+  return stable.current;
 }
 
 export interface FootprintProps { sensor: "EMIT" | "SENTINEL2"; label: string }

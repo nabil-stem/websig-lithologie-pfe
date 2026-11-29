@@ -1,0 +1,48 @@
+# Full stack: docker compose up --build  →  http://localhost:8080
+x-backend: &backend
+  build: ./backend
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    WEBSIG_REDIS_URL: redis://redis:6379/0
+    WEBSIG_DATA_DIR: /data
+  volumes:
+    - ./data:/data
+    # Job outputs (fused COGs ~1 GB) live in a Docker volume, not in the OneDrive-synced folder.
+    - jobs-data:/data/jobs
+  depends_on:
+    redis:
+      condition: service_healthy
+
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    <<: *backend
+    ports:
+      - "8000:8000"
+
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "app.worker.celery_app", "worker", "-l", "info", "--concurrency=2"]
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
+volumes:
+  redis-data:
+  jobs-data:

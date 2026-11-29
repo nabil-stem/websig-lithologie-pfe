@@ -1,0 +1,21 @@
+{
+  "type": "FeatureCollection",
+  "name": "khouribga",
+  "crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "name": "Khouribga - Ouled Abdoun (v2)", "source": "AOI decalee vers les exploitations au sud-est" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-7.00, 32.60],
+          [-6.50, 32.60],
+          [-6.50, 32.95],
+          [-7.00, 32.95],
+          [-7.00, 32.60]
+        ]]
+      }
+    }
+  ]
+}

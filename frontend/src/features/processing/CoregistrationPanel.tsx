@@ -1,0 +1,158 @@
+import { useEffect, useState } from "react";
+import {
+  api,
+  type CoregistrationParams,
+  type JobFile,
+  type RegistrationReport,
+  type SceneSummary,
+} from "../../api/client";
+import { JobProgress } from "./JobProgress";
+import { RegistrationReportView } from "./RegistrationReportView";
+import { useJob } from "./useJob";
+
+const DEFAULTS: CoregistrationParams = { band: "B08", fc: 0.15, window_px: 128, export_cog: true };
+
+function notify(title: string, body: string) {
+  if ("Notification" in window && Notification.permission === "granted") {
+    new Notification(title, { body });
+  }
+}
+
+export function CoregistrationPanel({ onCubeReady }: { onCubeReady?: (jobId: string) => void }) {
+  const [scenes, setScenes] = useState<SceneSummary[]>([]);
+  const [hsiId, setHsiId] = useState("");
+  const [msiId, setMsiId] = useState("");
+  const [params, setParams] = useState<CoregistrationParams>(DEFAULTS);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [report, setReport] = useState<RegistrationReport | null>(null);
+  const [files, setFiles] = useState<JobFile[]>([]);
+  const [toast, setToast] = useState<string | null>(null);
+  const { status, error } = useJob(jobId);
+
+  useEffect(() => {
+    api
+      .scenes()
+      .then((list) => {
+        setScenes(list);
+        setHsiId((v) => v || list.find((s) => s.kind === "hsi")?.scene_id || "");
+        setMsiId((v) => v || list.find((s) => s.kind === "msi")?.scene_id || "");
+      })
+      .catch((e: Error) => setSubmitError(e.message));
+  }, []);
+
+  useEffect(() => {
+    if (!jobId || !status) return;
+    if (status.state === "succeeded") {
+      Promise.all([api.coregistrationReport(jobId), api.jobFiles(jobId)])
+        .then(([r, f]) => {
+          setReport(r);
+          setFiles(f);
+          if (r.fusion) onCubeReady?.(jobId);
+          const msg = `RMSE ${r.rmse.before_m.toFixed(1)} → ${r.rmse.after_m.toFixed(1)} m`;
+          setToast(`Recalage terminé — ${msg}`);
+          notify("Recalage terminé", msg);
+        })
+        .catch((e: Error) => setSubmitError(e.message));
+    } else if (status.state === "failed") {
+      setToast("Le recalage a échoué");
+      notify("Recalage", "Échec du traitement");
+    }
+  }, [jobId, status?.state]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const start = async () => {
+    setSubmitError(null);
+    setReport(null);
+    setFiles([]);
+    setToast(null);
+    if ("Notification" in window && Notification.permission === "default") {
+      void Notification.requestPermission();
+    }
+    try {
+      setJobId((await api.startCoregistration(hsiId, msiId, params)).job_id);
+    } catch (e) {
+      setSubmitError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const hsi = scenes.filter((s) => s.kind === "hsi");
+  const msi = scenes.filter((s) => s.kind === "msi");
+  const running = status?.state === "queued" || status?.state === "running";
+
+  return (
+    <section className="panel">
+      <h2>Recalage HSI → grille Sentinel-2</h2>
+      <p className="muted small">
+        Corrélation de phase pondérée (Hann + passe-bas gaussien) sur fenêtres glissantes, modèle
+        parcimonieux, fusion en une seule interpolation et export COG.
+      </p>
+
+      <label className="field">
+        Image hyperspectrale
+        <select value={hsiId} onChange={(e) => setHsiId(e.target.value)}>
+          {hsi.length === 0 && <option value="">— aucune scène —</option>}
+          {hsi.map((s) => (
+            <option key={s.scene_id} value={s.scene_id}>
+              {s.sensor} · {s.acquired_at.slice(0, 16).replace("T", " ")} · {s.bands.length} bandes
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="field">
+        Référence Sentinel-2
+        <select value={msiId} onChange={(e) => setMsiId(e.target.value)}>
+          {msi.length === 0 && <option value="">— aucune scène —</option>}
+          {msi.map((s) => (
+            <option key={s.scene_id} value={s.scene_id}>
+              {s.sensor} · {s.acquired_at.slice(0, 16).replace("T", " ")}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <details>
+        <summary>Paramètres avancés</summary>
+        <div className="grid2">
+          <label className="field">
+            Bande de référence
+            <select value={params.band} onChange={(e) => setParams({ ...params, band: e.target.value as "B04" | "B08" })}>
+              <option value="B08">B08 (PIR, 833 nm)</option>
+              <option value="B04">B04 (rouge, 665 nm)</option>
+            </select>
+          </label>
+          <label className="field">
+            Fenêtre (px de 60 m)
+            <select value={params.window_px} onChange={(e) => setParams({ ...params, window_px: Number(e.target.value) })}>
+              {[64, 96, 128, 192].map((v) => (
+                <option key={v} value={v}>{v} px ({((v * 60) / 1000).toFixed(1)} km)</option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            Coupure fc : {params.fc.toFixed(2)} cycle/px
+            <input type="range" min={0.05} max={0.45} step={0.01} value={params.fc}
+              onChange={(e) => setParams({ ...params, fc: Number(e.target.value) })} />
+          </label>
+          <label className="field check">
+            <input type="checkbox" checked={params.export_cog}
+              onChange={(e) => setParams({ ...params, export_cog: e.target.checked })} />
+            Produire le tenseur fusionné (COG 10 m)
+          </label>
+        </div>
+      </details>
+
+      <button className="btn" onClick={start} disabled={!hsiId || !msiId || running}>
+        {running ? "Recalage en cours…" : "Lancer le recalage"}
+      </button>
+      {submitError && <p className="error">{submitError}</p>}
+      {error && <p className="error">{error}</p>}
+      {status && jobId && <JobProgress status={status} onCancel={() => void api.cancelJob(jobId)} />}
+      {toast && (
+        <div className="toast" role="alert" onClick={() => setToast(null)}>
+          {toast}
+        </div>
+      )}
+      {report && <RegistrationReportView report={report} files={files} />}
+    </section>
+  );
+}

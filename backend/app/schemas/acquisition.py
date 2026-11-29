@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import math
 from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
+
+from geocore.io.clip import validate_roi
 
 MAX_SIDE_KM = 80.0          # keeps a single acquisition within one EMIT swath and a few S2 tiles
 
@@ -36,31 +39,41 @@ class SearchRequest(BaseModel):
         return self
 
 
+def check_acquisition_bbox(v):
+    w, s, e, n = v
+    if not (-180 <= w < e <= 180 and -90 <= s < n <= 90):
+        raise ValueError("Emprise invalide")
+    lat = abs((s + n) / 2)
+    width_km = (e - w) * 111.32 * math.cos(math.radians(lat))
+    height_km = (n - s) * 110.57
+    if max(width_km, height_km) > MAX_SIDE_KM:
+        raise ValueError(f"Emprise trop grande ({width_km:.0f} × {height_km:.0f} km) : "
+                         f"{MAX_SIDE_KM:.0f} km de côté au maximum")
+    return v
+
+
 class AcquireRequest(BaseModel):
     label: str = Field(..., pattern=r"^[a-z0-9][a-z0-9\-]{1,40}$",
                        description="Identifiant court, ex. benguerir-center")
-    bbox: tuple[float, float, float, float]
+    bbox: tuple[float, float, float, float] | None = Field(
+        None, description="[O, S, E, N] WGS 84 ; déduit du polygone `roi` s'il est donné")
+    roi: dict | None = Field(None, description=(
+        "Polygone GeoJSON (WGS 84) dessiné sur la carte : découpage strict, pixels hors polygone "
+        "mis à nodata"))
     emit_id: str | None = Field(None, pattern=r"^EMIT_[A-Za-z0-9_]+$")
     s2_ids: list[str] = Field(default_factory=list, max_length=8)
 
     @field_validator("bbox")
     @classmethod
     def _bbox(cls, v):
-        w, s, e, n = v
-        if not (-180 <= w < e <= 180 and -90 <= s < n <= 90):
-            raise ValueError("Emprise invalide")
-        lat = abs((s + n) / 2)
-        import math
-
-        width_km = (e - w) * 111.32 * math.cos(math.radians(lat))
-        height_km = (n - s) * 110.57
-        if max(width_km, height_km) > MAX_SIDE_KM:
-            raise ValueError(f"Emprise trop grande ({width_km:.0f} × {height_km:.0f} km) : "
-                             f"{MAX_SIDE_KM:.0f} km de côté au maximum")
-        return v
+        return None if v is None else check_acquisition_bbox(v)
 
     @model_validator(mode="after")
     def _something(self) -> AcquireRequest:
+        if self.roi is not None:
+            self.bbox = check_acquisition_bbox(validate_roi(self.roi))
+        if self.bbox is None:
+            raise ValueError("Emprise manquante : donnez `bbox` ou le polygone `roi`")
         if not self.emit_id and not self.s2_ids:
             raise ValueError("Choisissez au moins une scène EMIT ou Sentinel-2")
         return self

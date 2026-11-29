@@ -19,6 +19,7 @@ from app.worker.tasks.progress import celery_progress
 from geocore.acquisition.cmr_emit import search_emit
 from geocore.acquisition.download import download_file
 from geocore.acquisition.stac_s2 import read_s2_window, search_s2
+from geocore.io.clip import clip_to_polygon
 from geocore.io.emit import read_emit_l3
 from geocore.io.scene import write_scene
 
@@ -45,12 +46,22 @@ def emit_date_from_id(emit_id: str) -> str:
 
 @celery_app.task(bind=True, name="m1.acquire")
 def acquire_task(self, label: str, bbox: list[float], emit_id: str | None,
-                 s2_ids: list[str]) -> dict:
+                 s2_ids: list[str], roi: dict | None = None) -> dict:
     report = celery_progress(self)
     settings = get_settings()
     interim, raw = settings.interim_dir, settings.data_dir / "raw"
     session = http_session()
     scenes: list[str] = []
+    roi_geojson = roi or _roi(bbox)
+    kept: dict[str, float] = {}
+
+    def clip(stack, scene_id):
+        if roi is None:
+            return stack
+        stack, fraction = clip_to_polygon(stack, roi)
+        kept[scene_id] = round(fraction, 4)
+        return stack
+
     share_s2 = 0.35 if emit_id else 0.95
 
     # --- Sentinel-2 (public COGs, windowed read) ------------------------------------------
@@ -67,8 +78,8 @@ def acquire_task(self, label: str, bbox: list[float], emit_id: str | None,
             items, bbox, progress=lambda p, step, msg="": report(0.02 + share_s2 * p, step, msg))
         sat = items[0].id.split("_")[0].lower()
         scene_id = f"{sat}_{_stamp(items[0].datetime)}_{label}"
-        write_scene(interim, scene_id, stack, sensor="SENTINEL2", kind="msi",
-                    acquired_at=items[0].datetime, roi_geojson=_roi(bbox),
+        write_scene(interim, scene_id, clip(stack, scene_id), sensor="SENTINEL2", kind="msi",
+                    acquired_at=items[0].datetime, roi_geojson=roi_geojson,
                     data_dir=settings.data_dir)
         prov = raw / "sentinel2" / scene_id
         prov.mkdir(parents=True, exist_ok=True)
@@ -112,10 +123,11 @@ def acquire_task(self, label: str, bbox: list[float], emit_id: str | None,
         report(start + 0.5 * (1 - start), "preparation", "Découpage EMIT sur l'emprise")
         stack = read_emit_l3(dest, tuple(bbox))
         scene_id = f"emit_{_stamp(granule.datetime)}_{label}"
-        write_scene(interim, scene_id, stack, sensor="EMIT", kind="hsi",
-                    acquired_at=granule.datetime, roi_geojson=_roi(bbox),
+        write_scene(interim, scene_id, clip(stack, scene_id), sensor="EMIT", kind="hsi",
+                    acquired_at=granule.datetime, roi_geojson=roi_geojson,
                     data_dir=settings.data_dir)
         scenes.append(scene_id)
 
     report(1.0, "terminé", f"{len(scenes)} scène(s) préparée(s)")
-    return {"scenes": scenes}
+    return {"scenes": scenes, "roi": "polygone" if roi else "rectangle",
+            "fraction_in_roi": kept}

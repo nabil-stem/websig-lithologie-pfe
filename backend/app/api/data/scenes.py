@@ -57,7 +57,8 @@ def acquire(req: AcquireRequest):
                                  "(WEBSIG_EARTHDATA_TOKEN dans .env, voir docs/EXPLOITATION.md). "
                                  "Sentinel-2 seul reste possible.")
     job_id = jobs.submit(acquire_task, "acquisition", {
-        "label": req.label, "bbox": list(req.bbox), "emit_id": req.emit_id, "s2_ids": req.s2_ids})
+        "label": req.label, "bbox": list(req.bbox), "emit_id": req.emit_id, "s2_ids": req.s2_ids,
+        "roi": req.roi})
     return JobAccepted(job_id=job_id, kind="acquisition",
                        status_url=f"/api/processing/jobs/{job_id}")
 

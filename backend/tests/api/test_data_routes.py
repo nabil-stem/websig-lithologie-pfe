@@ -142,3 +142,45 @@ def test_prepared_scene_has_overviews_and_light_preview(client, monkeypatch, fak
         assert prev.tags()["source_bands"] == "3,2,1"            # B04, B03, B02
     ok = client.get(f"/api/data/scenes/{scene}/tiles/10/489/412.png", params={"bands": "3,2,1"})
     assert ok.status_code == 200
+
+
+def test_polygon_roi_clips_strictly_and_is_kept_in_the_manifest(client, monkeypatch, fake_network):
+    """Spec M1/M2: ROI drawn as a polygon, strict clipping (pixels outside → nodata)."""
+    import json
+
+    import rasterio
+    from pyproj import Transformer
+
+    from app.core.config import get_settings
+    from app.services import catalog
+    from app.worker.tasks import m1_tasks
+
+    monkeypatch.setattr(catalog, "earthdata_status", lambda: "token")
+    monkeypatch.setattr(m1_tasks, "earthdata_status", lambda: "token")
+    x0, y1 = Transformer.from_crs(4326, 32629, always_xy=True).transform(-7.96, 32.26)
+    s2 = _s2_stack()
+    s2.transform = (200.0, 0.0, x0, 0.0, -200.0, y1)          # 10 × 8 km: covers the ROI
+    monkeypatch.setattr(m1_tasks, "read_s2_window", lambda items, bbox, progress=None, **k: s2)
+    tri = {"type": "Polygon", "coordinates": [[[-7.95, 32.20], [-7.90, 32.20], [-7.95, 32.25],
+                                               [-7.95, 32.20]]]}
+    bowtie = {"type": "Polygon", "coordinates": [[[-7.95, 32.20], [-7.90, 32.25], [-7.90, 32.20],
+                                                  [-7.95, 32.25], [-7.95, 32.20]]]}
+    bad = client.post("/api/data/acquire", json={"label": "roi-bad", "roi": bowtie,
+                                                 "s2_ids": [S2_ITEM.id]})
+    assert bad.status_code == 422 and "auto-intersection" in bad.text
+    r = client.post("/api/data/acquire", json={"label": "roi-tri", "roi": tri,
+                                               "emit_id": EMIT_GRANULE.id, "s2_ids": [S2_ITEM.id]})
+    assert r.status_code == 202, r.text
+    st = client.get(f"/api/processing/jobs/{r.json()['job_id']}").json()
+    assert st["state"] == "succeeded", st
+    assert st["result"]["roi"] == "polygone"
+    emit_id = "emit_20231127T140054_roi-tri"
+    assert 0.3 < st["result"]["fraction_in_roi"][emit_id] < 0.65   # triangle ≈ half, 8×9 px grid
+    folder = get_settings().interim_dir / emit_id
+    manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
+    assert manifest["roi_geojson"] == tri
+    with rasterio.open(folder / "reflectance.tif") as src:
+        band = src.read(1, masked=True)
+    assert band.mask[-1, -1] and not band.mask[-1, 0]   # SE pixel outside, SW pixel inside
+    s2_id = "s2a_20231127T112210_roi-tri"
+    assert 0 < st["result"]["fraction_in_roi"][s2_id] < 0.5   # S2 window larger than the ROI

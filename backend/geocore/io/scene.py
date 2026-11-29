@@ -11,9 +11,12 @@ from pathlib import Path
 
 import numpy as np
 import rasterio
+from rasterio.enums import Resampling
 from rasterio.transform import Affine
 from rasterio.warp import transform_bounds
 from rasterio.windows import Window, from_bounds
+
+from .preview import preview_band_indexes, write_rgb_cog
 
 # Same order as CommonGrid.transform (Affine coefficients, not Affine.to_gdal()).
 # x = a * col + b * row + c; y = d * col + e * row + f.
@@ -99,8 +102,6 @@ def write_scene(
         with rasterio.open(scene_dir / "quality.tif", "w", **quality_profile) as dst:
             dst.write(values.astype(quality_profile["dtype"]), 1)
         quality_path = (scene_dir / "quality.tif").relative_to(root).as_posix()
-    with raster_path.open("rb") as stream:
-        checksum = hashlib.file_digest(stream, "sha256").hexdigest()
     manifest = {
         "scene_id": scene_id, "sensor": sensor, "kind": kind, "acquired_at": acquired_at,
         "roi_geojson": roi_geojson, "crs": stack.crs, "raster_path": relative,
@@ -114,14 +115,64 @@ def write_scene(
             }
             for index in range(count)
         ],
-        "quality_mask_path": quality_path, "checksum_sha256": checksum,
+        "quality_mask_path": quality_path, "checksum_sha256": None,   # set by ensure_scene_extras
     }
     manifest_path = scene_dir / "manifest.json"
     manifest_path.write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
         encoding="utf-8",
     )
+    ensure_scene_extras(scene_dir)
     return manifest_path
+
+
+PREVIEW_NAME = "preview.tif"
+MAX_BANDS_FOR_OVERVIEWS = 16
+
+
+def ensure_scene_extras(scene_dir) -> dict:
+    """Make a prepared scene fast to display, idempotently (also backfills older scenes):
+    overviews on reflectance.tif, a 3-band uint8 preview COG whose tag ``source_bands`` gives the
+    matching 1-based reflectance band indexes, and the manifest checksum of the final file."""
+    scene_dir = Path(scene_dir)
+    manifest_path = scene_dir / "manifest.json"
+    manifest = json.loads(manifest_path.read_text("utf-8"))
+    raster_path = scene_dir / "reflectance.tif"
+    done = {"overviews": False, "preview": False}
+    # Many-band PIXEL-interleaved files: GDAL decompresses each block once per band unless the block
+    # cache holds it (> 10 min for a 285-band scene with the default cache). Large cache + threads,
+    # and overviews only for multispectral scenes: the uint8 preview covers HSI map display, and
+    # Module 4 reads the fused COG, which has its own overviews.
+    gdal_env = rasterio.Env(GDAL_CACHEMAX=2048 * 1024**2, GDAL_NUM_THREADS="ALL_CPUS")
+    with gdal_env, rasterio.open(raster_path, "r+") as dst:
+        if dst.count <= MAX_BANDS_FOR_OVERVIEWS and not dst.overviews(1):
+            levels = [f for f in (2, 4, 8, 16) if min(dst.height, dst.width) // f >= 1]
+            if levels:
+                dst.build_overviews(levels, Resampling.average)
+                done["overviews"] = True
+    preview_path = scene_dir / PREVIEW_NAME
+    bands = manifest["bands"]
+    try:
+        idx = preview_band_indexes([b["name"] for b in bands],
+                                   [b["wavelength_nm"] for b in bands], [b["good"] for b in bands])
+    except ValueError:   # < 3 usable bands: no preview, tiles fall back to reflectance.tif
+        idx = None
+    if idx is not None and not preview_path.exists():
+        with gdal_env, rasterio.open(raster_path) as src:
+            rgb = src.read([i + 1 for i in idx], masked=True).astype("float32").filled(np.nan)
+            transform, crs = tuple(src.transform)[:6], str(src.crs)
+        write_rgb_cog(preview_path, rgb, transform, crs,
+                      tags={"source_bands": ",".join(str(i + 1) for i in idx),
+                            "source": manifest["scene_id"]})
+        done["preview"] = True
+    with raster_path.open("rb") as stream:
+        checksum = hashlib.file_digest(stream, "sha256").hexdigest()
+    if manifest.get("checksum_sha256") != checksum:
+        manifest["checksum_sha256"] = checksum
+        manifest_path.write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
+            encoding="utf-8")
+    return done
 
 
 def read_scene(

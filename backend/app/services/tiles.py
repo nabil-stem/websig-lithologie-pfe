@@ -6,6 +6,7 @@ Adapted from ../Phosphate_Coregistration/src/phosphate_coreg/webapp/rasters.py (
 from __future__ import annotations
 
 import io
+import threading
 from functools import lru_cache
 from pathlib import Path
 
@@ -18,6 +19,9 @@ from rasterio.warp import reproject, transform_bounds
 
 EDGE = 20037508.342789244
 TILE = 256
+# Rendering is CPU/IO heavy (GDAL): cap concurrent renders per API process so a browser asking for
+# 30 tiles at once cannot starve health checks and other requests (seen in production testing).
+_RENDER_SLOTS = threading.BoundedSemaphore(4)
 
 
 def _valid(values: np.ndarray, nodata) -> np.ndarray:
@@ -71,7 +75,20 @@ def render_tile(path: str, mtime: float, bands: tuple[int, ...], z: int, x: int,
 
 
 def tile_png(path: Path, bands: tuple[int, ...], z: int, x: int, y: int) -> bytes:
-    return render_tile(str(path), path.stat().st_mtime, bands, z, x, y)
+    with _RENDER_SLOTS:
+        return render_tile(str(path), path.stat().st_mtime, bands, z, x, y)
+
+
+@lru_cache(maxsize=256)
+def _preview_bands(path: str, mtime: float) -> tuple[int, ...] | None:
+    with rasterio.open(path) as ds:
+        tag = ds.tags().get("source_bands")
+    return tuple(int(v) for v in tag.split(",")) if tag else None
+
+
+def preview_source_bands(path: Path) -> tuple[int, ...] | None:
+    """1-based reflectance bands rendered by a scene preview COG (tag written at preparation)."""
+    return _preview_bands(str(path), path.stat().st_mtime)
 
 
 def raster_info(path: Path) -> dict:

@@ -234,7 +234,22 @@ export const annotationApi = {
     request<SegmentationGeoJson>(`/api/processing/segmentation/${encodeURIComponent(id)}/geojson`),
   fileUrl: (id: string, name: string) =>
     `/api/processing/files/${encodeURIComponent(id)}/${encodeURIComponent(name)}`,
+  startReport: (segmentationJobId: string, body: ReportRequest) =>
+    request<JobAccepted>(`/api/processing/segmentation/${encodeURIComponent(segmentationJobId)}/rapport`, json(body)),
+  reportUrl: (reportJobId: string) => `/api/processing/rapports/${encodeURIComponent(reportJobId)}`,
 };
+
+/** Rapport géologique (HTML imprimable + dossier ZIP) généré depuis une segmentation. */
+export interface ReportRequest { title: string; author: string; organisation: string; notes: string }
+
+export interface ReportSummary {
+  segmentation_job_id: string;
+  title: string;
+  author: string;
+  figures: { number: number; key: string; title: string }[];
+  files: { html: string; zip: string };
+  zip_size_bytes: number;
+}
 
 // ---------------------------------------------------------------------------------------------
 // PFE 1 — « Données » tab (T-010): site catalogue, EMIT × Sentinel-2 search, acquisition, library.

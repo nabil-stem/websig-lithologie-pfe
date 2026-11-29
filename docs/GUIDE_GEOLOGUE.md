@@ -56,3 +56,27 @@ Les trois derniers pixels sont superposés pour comparaison.
 
 > Les polygones sont **« compatibles » avec les graines**. Ce n'est pas une carte géologique validée :
 > à confronter aux sondages et aux levés de terrain avant tout usage minier.
+
+## 6. Rédiger le rapport géologique
+Sous le résultat de propagation, bloc **« Rapport géologique »** :
+1. Renseigner le titre, l'auteur et l'organisme (retenus pour les rapports suivants).
+2. Écrire l'**interprétation** : observations de terrain, faciès reconnus, comparaison avec la carte
+   géologique et les sondages. Mise en forme simple : ligne vide = paragraphe, `- ` = liste,
+   `# ` = intertitre. Le brouillon est conservé dans le navigateur.
+3. **Générer le rapport** (≈ 10 s). Deux produits :
+   - **Rapport HTML** à ouvrir dans le navigateur, puis *Imprimer → Enregistrer au format PDF* (A4).
+     Il contient : synthèse chiffrée générée automatiquement, votre interprétation, schéma de la
+     chaîne de traitement, recalage (vecteurs de décalage par fenêtre, dispersion, RMSE, hold-out),
+     carte lithologique (fond couleurs naturelles, graines, échelle, nord, coordonnées UTM), surfaces
+     et effet de chaque contrainte, spectres moyens par classe (enveloppe 10–90 %) et SWIR après
+     suppression du continuum, profondeurs de bande diagnostiques, sensibilité NDVI, graines rejetées,
+     limites, paramètres complets pour la reproductibilité.
+   - **Dossier ZIP** : figures en **PNG 300 dpi et SVG** (à coller dans Word ou retoucher dans
+     Inkscape), **tableaux CSV** (`;` et virgule décimale, s'ouvrent directement dans Excel en
+     français : classes, spectres moyens, profondeurs de bande, graines, fenêtres de recalage) et
+     couches SIG (GeoPackage, Shapefile, GeoJSON, masque GeoTIFF).
+4. Modifier le texte et **Régénérer** autant de fois que nécessaire : chaque version est une tâche
+   distincte (conservée 30 jours).
+
+> La synthèse automatique reste prudente (« compatible avec ») : elle décrit les chiffres, c'est votre
+> interprétation qui leur donne un sens géologique.

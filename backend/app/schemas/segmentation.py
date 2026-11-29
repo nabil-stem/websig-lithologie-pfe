@@ -90,3 +90,13 @@ class SegmentationRequest(BaseModel):
         if self.params.method == "random_walker" and len(classes) < 2:
             raise ValueError("Random Walker nécessite au moins deux classes de graines")
         return self
+
+
+class ReportRequest(BaseModel):
+    """Rapport géologique d'une segmentation : texte libre du géologue + métadonnées."""
+
+    title: str = Field("Cartographie lithologique semi-automatique", min_length=3, max_length=160)
+    author: str = Field("", max_length=120)
+    organisation: str = Field("", max_length=160)
+    notes: str = Field("", max_length=20_000, description=(
+        "Interprétation (texte brut ; ligne vide = paragraphe, « - » = liste, « # » = titre)"))

@@ -5,18 +5,21 @@ from __future__ import annotations
 import json
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
-from fastapi.responses import RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app.schemas.jobs import JobAccepted
 from app.schemas.segmentation import (
     LITHOLOGY_PRESETS,
+    ReportRequest,
     SeedCsvResult,
     SeedIn,
     SegmentationRequest,
 )
 from app.services import jobs
+from app.services.report_builder import HTML_NAME
 from app.worker.tasks.m3_tasks import COG_NAME
 from app.worker.tasks.m4_tasks import FILES, segmentation_task
+from app.worker.tasks.report_tasks import report_task
 from geocore.m4_segmentation.seeds import SEED_CSV_CRS, parse_seed_csv
 
 router = APIRouter(prefix="/api/processing", tags=["processing · M4 annotation"])
@@ -100,3 +103,32 @@ def segmentation_export(job_id: str, format: str = "gpkg"):
         raise HTTPException(422, "Formats : geojson, gpkg, shp, tif, seeds")
     url = f"/api/processing/files/{job_id}/{FILES[keys[format]]}"
     return RedirectResponse(url, status_code=307)
+
+
+@router.post("/segmentation/{job_id}/rapport", status_code=status.HTTP_202_ACCEPTED,
+             response_model=JobAccepted)
+def start_report(job_id: str, req: ReportRequest):
+    """Rapport géologique (HTML imprimable + dossier ZIP : figures PNG/SVG, CSV, couches SIG)."""
+    _result(job_id, "report")   # 404 unless the segmentation finished
+    report_id = jobs.submit(report_task, "report",
+                            {"segmentation_job_id": job_id, **req.model_dump()})
+    return JobAccepted(job_id=report_id, kind="report",
+                       status_url=f"/api/processing/jobs/{report_id}")
+
+
+# The report embeds only escaped text and data: URIs; forbid scripts and remote loads anyway.
+REPORT_CSP = ("default-src 'none'; img-src data:; style-src 'unsafe-inline'; "
+              "base-uri 'none'; form-action 'none'; frame-ancestors 'self'")
+
+
+@router.get("/rapports/{job_id}", response_class=HTMLResponse)
+def view_report(job_id: str):
+    """Rapport HTML affiché dans le navigateur (Imprimer → PDF)."""
+    try:
+        path = jobs.job_dir(job_id) / HTML_NAME
+    except ValueError:
+        raise HTTPException(404, "Rapport introuvable") from None
+    if not path.is_file():
+        raise HTTPException(404, "Rapport pas encore disponible")
+    return HTMLResponse(path.read_text("utf-8"), headers={
+        "Content-Security-Policy": REPORT_CSP, "Cache-Control": "no-cache"})

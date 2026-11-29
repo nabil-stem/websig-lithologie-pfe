@@ -246,3 +246,78 @@ def test_adaptive_sam_threshold_targets_a_coverage(client, cube_job):
     assert low["method"]["threshold_label"].startswith("auto ")
     total = lambda r: sum(c["propagated_px"] for c in r["classes"])  # noqa: E731
     assert total(high) > total(low)
+
+
+def _fake_registration(folder):
+    """Minimal M3 outputs so the report draws its registration section."""
+    (folder / "report.json").write_text(json.dumps({
+        "inputs": {"hsi": {"scene_id": "emit_20231127T140054_benguerir", "sensor": "EMIT",
+                           "acquired_at": "2023-11-27T14:00:54+00:00"},
+                   "msi": {"scene_id": "s2a_20231127T112218_benguerir", "sensor": "SENTINEL2",
+                           "acquired_at": "2023-11-27T11:22:18+00:00"},
+                   "time_gap_hours": 2.6, "clear_fraction": 0.98},
+        "convention": "dy>0 = south, dx>0 = east (pixels)",
+        "grid": {"rows": 300, "cols": 300, "resolution_m": 60.0},
+        "windows": {"total": 4, "measured": 3, "reliable": 3, "rejected": 1},
+        "model": {"kind": "translation", "selection": {"reason": "gain affine < 20 %"}},
+        "shift_at_center": {"dy_px": -0.09, "dx_px": 0.23, "north_m": 5.3, "east_m": 13.6,
+                            "std_error_m": 3.5},
+        "rmse": {"before_m": 23.2, "after_m": 18.9},
+        "holdout": {"holdout_windows": 2, "holdout_residual_m": 19.4},
+        "absolute_accuracy": {"indicative_m": 20.7, "note": "Indicatif"},
+        "limitations": ["RMSE = dispersion des décalages"],
+        "fusion": {"band_count": 103, "msi_band_count": 2, "hsi_band_count": 101,
+                   "width": N, "height": N, "crs": "EPSG:32629"}}))
+    (folder / "windows.csv").write_text(
+        "row_center_px,col_center_px,valid_fraction,dy_px,dx_px,quality,r,reliable,split\n"
+        "64.0,64.0,0.9,,,,,False,fit\n64.0,128.0,0.96,0.16,0.75,0.7,0.69,True,holdout\n"
+        "128.0,64.0,0.97,-0.1,0.2,0.8,0.8,True,fit\n128.0,128.0,0.97,-0.2,0.1,0.8,0.8,True,fit\n")
+
+
+def test_geologist_report_html_and_dossier(client, cube_job):
+    """Report = escaped notes, numbered figures, CSP header; ZIP = figures, CSV, GIS layers."""
+    import io
+    import zipfile
+
+    from app.core.config import get_settings
+
+    _fake_registration(get_settings().jobs_dir / cube_job)
+    job, _, _ = _run(client, cube_job, {"min_area_ha": 0.1})
+    notes = "# Observations de terrain\nBanc <script>alert(1)</script>\n\n- point 1\n- point 2"
+    r = client.post(f"/api/processing/segmentation/{job}/rapport",
+                    json={"title": "Benguerir <b>test</b>", "author": "Géologue OCP",
+                          "notes": notes})
+    assert r.status_code == 202, r.text
+    rid = r.json()["job_id"]
+    st = client.get(f"/api/processing/jobs/{rid}").json()
+    assert st["state"] == "succeeded", st
+    keys = [f["key"] for f in st["result"]["figures"]]
+    assert keys == ["workflow", "registration", "map", "surfaces", "spectra", "band_depths",
+                    "ndvi"]
+
+    page = client.get(f"/api/processing/rapports/{rid}")
+    assert page.status_code == 200 and page.headers["content-type"].startswith("text/html")
+    assert "script-src" not in page.headers["content-security-policy"]
+    assert "default-src 'none'" in page.headers["content-security-policy"]
+    html = page.text
+    assert "<script" not in html and "&lt;script&gt;alert(1)&lt;/script&gt;" in html
+    assert "Benguerir &lt;b&gt;test&lt;/b&gt;" in html
+    assert "<h3>Observations de terrain</h3>" in html and "<li>point 1</li>" in html
+    assert "Figure 7" in html and "13,6 m vers l&#x27;est" in html
+    assert html.count("data:image/png;base64,") == 7
+    assert "Gantour" in html                      # site resolved from the scene id
+
+    z = client.get(f"/api/processing/files/{rid}/rapport_lithologique.zip")
+    assert z.status_code == 200
+    names = set(zipfile.ZipFile(io.BytesIO(z.content)).namelist())
+    assert {"rapport.html", "LISEZMOI.txt", "figures/03_map.png", "figures/03_map.svg",
+            "donnees/classes.csv", "donnees/spectres_moyens.csv",
+            "donnees/profondeurs_bandes.csv", "donnees/graines.csv",
+            "donnees/recalage_fenetres.csv", "sig/segmentation.gpkg"} <= names
+    classes = zipfile.ZipFile(io.BytesIO(z.content)).read("donnees/classes.csv")
+    text = classes.decode("utf-8-sig")
+    assert text.splitlines()[0].startswith("classe;couleur;") and "Phosphate" in text
+
+    assert client.post("/api/processing/segmentation/" + "0" * 32 + "/rapport",
+                       json={}).status_code == 404
+    assert client.get("/api/processing/rapports/" + "0" * 32).status_code == 404

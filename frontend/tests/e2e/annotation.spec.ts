@@ -57,6 +57,30 @@ test("Les forages guident la propagation et le clic affiche le spectre", async (
   await results.scrollIntoViewIfNeeded();
   await saveFigure(page, testInfo, "annotation-resultat.png");
 
+  // Rapport géologique : texte du géologue → HTML imprimable + dossier ZIP.
+  const reportPanel = page.getByRole("region", { name: "Rapport géologique", exact: true });
+  await reportPanel.getByLabel("Interprétation du géologue").fill(
+    "# Observations\nTest E2E <b>échappé</b>.\n\n- point à vérifier sur le terrain");
+  await reportPanel.getByRole("button", { name: /Générer le rapport/ }).click();
+  await expect(reportPanel.getByText("Rapport prêt")).toBeVisible({ timeout: 120_000 });
+  const reportLink = reportPanel.getByRole("link", { name: /Ouvrir le rapport/ });
+  const reportHref = await reportLink.getAttribute("href");
+  expect(reportHref).toMatch(/^\/api\/processing\/rapports\/[0-9a-f]{32}$/);
+  const reportPage = await page.request.get(reportHref!);
+  expect(reportPage.ok()).toBe(true);
+  expect(reportPage.headers()["content-security-policy"]).toContain("default-src 'none'");
+  const reportHtml = await reportPage.text();
+  expect(reportHtml).toContain("Test E2E &lt;b&gt;échappé&lt;/b&gt;.");
+  expect(reportHtml).toContain("Figure 1");
+  await expect(reportPanel.getByRole("link", { name: /Dossier complet ZIP/ })).toBeVisible();
+  await reportPanel.scrollIntoViewIfNeeded();
+  await saveFigure(page, testInfo, "rapport-geologue-panneau.png");
+  const viewer = await page.context().newPage();
+  await viewer.goto(reportHref!);
+  await expect(viewer.getByRole("heading", { level: 1 })).toBeVisible();
+  await saveFigure(viewer, testInfo, "rapport-geologue-html.png");
+  await viewer.close();
+
   await page.getByRole("button", { name: "Inspecter", exact: true }).click();
   await expect(page.locator(".js-plotly-plot .main-svg").first()).toBeVisible();
   await expect.poll(() => page.locator(".map.maplibregl-map").evaluate((element) => element.clientHeight), {

@@ -1,5 +1,6 @@
 import { annotationApi, type SegmentationReport } from "../../api/client";
 import { formatNumber as n, readableDetail } from "./annotationUtils";
+import { GeologistReport } from "./GeologistReport";
 
 const DOWNLOADS: [keyof SegmentationReport["files"], string][] = [
   ["geojson", "GeoJSON"], ["gpkg", "GeoPackage"], ["shp", "Shapefile (.zip)"],
@@ -66,6 +67,7 @@ export function SegmentationResult({ report, opacity, onOpacity }: {
       <ul className="files">{DOWNLOADS.map(([key, label]) => <li key={key}>
         <a href={annotationApi.fileUrl(report.job_id, report.files[key])} download>{label}</a>
       </li>)}</ul>
+      <GeologistReport segmentationJobId={report.job_id} />
     </section>
   );
 }

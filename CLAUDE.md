@@ -70,6 +70,8 @@ outputs to `data/jobs/<job_id>/` → return a small JSON summary.
 | POST | `/api/processing/segmentation` | `{cube_job_id, seeds[], params}` → `202 {job_id}`; seeds live client-side (localStorage) and are saved in `job.json` |
 | GET | `/api/processing/segmentation/{job_id}/report` · `/geojson` | per-class stage counts, warnings, limitations · EPSG:4326 polygons (`class, code, color, area_ha, mean_sam_deg`) |
 | GET | `/api/processing/segmentation/{job_id}/export?format=geojson\|gpkg\|shp\|tif\|seeds` | 307 to the file |
+| POST | `/api/processing/segmentation/{job_id}/rapport` | `{title, author, organisation, notes}` → `202 {job_id}` (kind `report`): HTML report + `rapport_lithologique.zip` (PNG 300 dpi/SVG figures, CSV, GIS layers) |
+| GET | `/api/processing/rapports/{job_id}` | the self-contained HTML report, inline, strict CSP (no scripts) |
 
 Errors: `4xx` with `{detail}` in French for user-facing messages. Units always explicit in field names (`_px`, `_m`, `_nm`, `_rad`).
 

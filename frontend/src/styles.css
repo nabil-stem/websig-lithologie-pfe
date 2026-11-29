@@ -294,3 +294,12 @@ ul.annotation-warning { padding-left: 28px; }
   .data-panel .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .data-panel .btn { max-width: 100%; }
 }
+
+/* Rapport géologique */
+.annotation textarea.report-notes {
+  width: 100%; min-width: 0; resize: vertical; background: var(--bg); color: var(--fg);
+  border: 1px solid var(--border); border-radius: 6px; padding: 7px; font: inherit; line-height: 1.4;
+}
+.annotation textarea.report-notes:focus-visible { outline: 2px solid var(--accent, #4a90d9); outline-offset: 1px; }
+.report-ready { border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
+.report-ready .files { margin: 6px 0; }

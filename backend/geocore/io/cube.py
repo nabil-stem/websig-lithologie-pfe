@@ -51,6 +51,19 @@ def read_cube_window(
             factor = candidate
             if math.ceil(window.height / factor) * math.ceil(window.width / factor) <= max_pixels:
                 break
+        overviews = src.overviews(band_indexes[0])
+        crs = str(src.crs)
+    if factor > 1 and factor in overviews:
+        # Read the pre-averaged overview level directly: a decimated `out_shape` read of a
+        # 248-band PIXEL-interleaved COG with average resampling took 98 s vs ~1 s here.
+        with rasterio.open(cog_path, overview_level=overviews.index(factor)) as ov:
+            win_ov = from_bounds(*bounds, transform=ov.transform)
+            win_ov = win_ov.round_offsets().round_lengths().intersection(
+                Window(0, 0, ov.width, ov.height))
+            raw = ov.read(band_indexes, window=win_ov, masked=True)
+            transform = tuple(ov.window_transform(win_ov))[:6]
+        return _cube_window(raw, meta, by_index, band_indexes, transform, crs, factor)
+    with rasterio.open(cog_path) as src:
         out_h, out_w = math.ceil(window.height / factor), math.ceil(window.width / factor)
         raw = src.read(
             band_indexes, window=window, out_shape=(len(band_indexes), out_h, out_w),
@@ -59,7 +72,10 @@ def read_cube_window(
         base = src.window_transform(window)
         sx, sy = window.width / out_w, window.height / out_h
         transform = (base.a * sx, base.b, base.c, base.d, base.e * sy, base.f)
-        crs = str(src.crs)
+    return _cube_window(raw, meta, by_index, band_indexes, transform, crs, factor)
+
+
+def _cube_window(raw, meta, by_index, band_indexes, transform, crs, factor) -> CubeWindow:
     data = raw.astype("float32").filled(np.nan) / float(meta["scale"])
     return CubeWindow(
         data=data, transform=transform, crs=crs, band_indexes=list(band_indexes),

@@ -33,3 +33,6 @@ playwright-report/
 docs/tickets/*.codex-last-message.md
 .vscode/
 .idea/
+
+# Tool debug output
+debug.log

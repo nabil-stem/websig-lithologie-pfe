@@ -25,7 +25,10 @@ function SegmentationJob({ jobId, onStatus, onCancel, onRetry }: {
   return <>
     {status?.job_id === jobId && <JobProgress status={{ ...status,
       error: status.error ? readableDetail(status.error, "La propagation a échoué. Vérifiez les graines et les paramètres.") : null,
-      message: readableDetail(status.message, "Traitement en cours…"), step: "Propagation",
+      message: status.state === "succeeded" ? "Propagation terminée — résultats ci-dessous."
+        : status.state === "cancelled" ? "Propagation annulée."
+        : readableDetail(status.message, "Traitement en cours…"),
+      step: "Propagation",
     }} onCancel={onCancel} />}
     {!status && !error && <p className="muted small" role="status">Suivi de la tâche en cours de connexion…</p>}
     {error && <div className="annotation-warning" role="alert">

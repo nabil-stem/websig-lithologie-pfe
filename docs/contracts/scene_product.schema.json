@@ -1,0 +1,162 @@
+{
+  "$defs": {
+    "BandInfo": {
+      "properties": {
+        "index": {
+          "description": "1-based band index in the raster",
+          "minimum": 1,
+          "title": "Index",
+          "type": "integer"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "wavelength_nm": {
+          "exclusiveMinimum": 0,
+          "title": "Wavelength Nm",
+          "type": "number"
+        },
+        "fwhm_nm": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fwhm Nm"
+        },
+        "good": {
+          "default": true,
+          "title": "Good",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "index",
+        "name",
+        "wavelength_nm"
+      ],
+      "title": "BandInfo",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "scene_id": {
+      "pattern": "^[A-Za-z0-9_.\\-]+$",
+      "title": "Scene Id",
+      "type": "string"
+    },
+    "sensor": {
+      "enum": [
+        "EMIT",
+        "PRISMA",
+        "ENMAP",
+        "SENTINEL2"
+      ],
+      "title": "Sensor",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "hsi",
+        "msi"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "acquired_at": {
+      "format": "date-time",
+      "title": "Acquired At",
+      "type": "string"
+    },
+    "roi_geojson": {
+      "additionalProperties": true,
+      "title": "Roi Geojson",
+      "type": "object"
+    },
+    "crs": {
+      "examples": [
+        "EPSG:4326",
+        "EPSG:32629"
+      ],
+      "title": "Crs",
+      "type": "string"
+    },
+    "raster_path": {
+      "description": "Relative to the data directory",
+      "title": "Raster Path",
+      "type": "string"
+    },
+    "reflectance_scale": {
+      "default": 1.0,
+      "exclusiveMinimum": 0,
+      "title": "Reflectance Scale",
+      "type": "number"
+    },
+    "nodata": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": -9999,
+      "title": "Nodata"
+    },
+    "bands": {
+      "items": {
+        "$ref": "#/$defs/BandInfo"
+      },
+      "minItems": 1,
+      "title": "Bands",
+      "type": "array"
+    },
+    "quality_mask_path": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Quality Mask Path"
+    },
+    "checksum_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Checksum Sha256"
+    }
+  },
+  "required": [
+    "scene_id",
+    "sensor",
+    "kind",
+    "acquired_at",
+    "roi_geojson",
+    "crs",
+    "raster_path",
+    "bands"
+  ],
+  "title": "SceneProduct",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "websig-lithologie/scene_product.schema.json",
+  "description": "Manifest written by PFE 1 next to each prepared scene (data/interim/<scene_id>/manifest.json), read by PFE 2."
+}

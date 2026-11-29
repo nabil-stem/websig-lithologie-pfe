@@ -1,0 +1,72 @@
+{
+  "scene_id": "emit_20220819T140214_khouribga-center",
+  "sensor": "EMIT",
+  "kind": "hsi",
+  "acquired_at": "2022-08-19T14:02:14+00:00",
+  "roi_geojson": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          -6.95,
+          32.66
+        ],
+        [
+          -6.7,
+          32.66
+        ],
+        [
+          -6.7,
+          32.86
+        ],
+        [
+          -6.95,
+          32.86
+        ],
+        [
+          -6.95,
+          32.66
+        ]
+      ]
+    ]
+  },
+  "crs": "EPSG:4326",
+  "raster_path": "interim/emit_20220819T140214_khouribga-center/reflectance.tif",
+  "reflectance_scale": 1.0,
+  "nodata": -9999.0,
+  "bands": [
+    {
+      "index": 1,
+      "name": "emit_b001",
+      "wavelength_nm": 380.9230041503906,
+      "fwhm_nm": 8.414999961853027,
+      "good": true
+    },
+    {
+      "index": 2,
+      "name": "emit_b002",
+      "wavelength_nm": 388.3269958496094,
+      "fwhm_nm": 8.414999961853027,
+      "good": true
+    },
+    {
+      "index": 3,
+      "name": "emit_b003",
+      "wavelength_nm": 395.7330017089844,
+      "fwhm_nm": 8.414999961853027,
+      "good": true
+    },
+    {
+      "…": "281 bandes supplémentaires"
+    },
+    {
+      "index": 285,
+      "name": "emit_b285",
+      "wavelength_nm": 2492.841064453125,
+      "fwhm_nm": 8.809000015258789,
+      "good": true
+    }
+  ],
+  "quality_mask_path": "interim/emit_20220819T140214_khouribga-center/quality.tif",
+  "checksum_sha256": "d2b92c3411c2565da5b22b63e2b464ce1693bbdf5ae73f11e98fa3663ff4f82b"
+}

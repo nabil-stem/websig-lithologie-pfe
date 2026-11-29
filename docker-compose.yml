@@ -8,7 +8,8 @@ x-backend: &backend
     WEBSIG_REDIS_URL: redis://redis:6379/0
     WEBSIG_DATA_DIR: /data
   volumes:
-    - ./data:/data
+    # Prepared scenes. Point WEBSIG_HOST_DATA to a folder OUTSIDE OneDrive for large areas.
+    - ${WEBSIG_HOST_DATA:-./data}:/data
     # Job outputs (fused COGs ~1 GB) live in a Docker volume, not in the OneDrive-synced folder.
     - jobs-data:/data/jobs
   depends_on:

@@ -26,6 +26,7 @@ dependencies = [
   "netCDF4>=1.7,<2",
   "h5py>=3.11,<4",
   "pillow>=10,<14",
+  "requests>=2.32,<3",
 ]
 
 [project.optional-dependencies]
@@ -34,6 +35,9 @@ dev = ["pytest>=8,<10", "ruff>=0.8", "httpx>=0.28,<1"]
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["app*", "geocore*"]
+
+[tool.setuptools.package-data]
+app = ["resources/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -49,3 +53,6 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = ["fastapi.File", "fastapi.Form", "fastapi.Query", "fastapi.Depends"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "geocore"]

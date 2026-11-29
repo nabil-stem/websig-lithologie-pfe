@@ -1,6 +1,12 @@
-# Full stack: docker compose up --build  →  http://localhost:8080
+# Full stack: docker compose up -d --build  →  http://localhost:8080   (ops guide: docs/EXPLOITATION.md)
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
 x-backend: &backend
   build: ./backend
+  restart: unless-stopped
+  logging: *logging
   env_file:
     - path: .env
       required: false
@@ -10,7 +16,7 @@ x-backend: &backend
   volumes:
     # Prepared scenes. Point WEBSIG_HOST_DATA to a folder OUTSIDE OneDrive for large areas.
     - ${WEBSIG_HOST_DATA:-./data}:/data
-    # Job outputs (fused COGs ~1 GB) live in a Docker volume, not in the OneDrive-synced folder.
+    # Job outputs (fused COGs ~1–4 GB) live in a Docker volume, not in a synced folder.
     - jobs-data:/data/jobs
   depends_on:
     redis:
@@ -19,6 +25,8 @@ x-backend: &backend
 services:
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
+    logging: *logging
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis-data:/data
@@ -35,14 +43,36 @@ services:
 
   worker:
     <<: *backend
-    command: ["celery", "-A", "app.worker.celery_app", "worker", "-l", "info", "--concurrency=2"]
+    command: ["celery", "-A", "app.worker.celery_app", "worker", "-l", "info",
+              "--concurrency=${WEBSIG_WORKER_CONCURRENCY:-2}", "-O", "fair"]
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.worker.celery_app inspect ping -d celery@$$HOSTNAME --timeout 10 || exit 1"]
+      interval: 60s
+      timeout: 20s
+      start_period: 30s
+      retries: 3
+
+  beat:
+    <<: *backend
+    command: ["celery", "-A", "app.worker.celery_app", "beat", "-l", "info",
+              "--schedule", "/tmp/celerybeat-schedule"]
+    healthcheck:
+      disable: true
 
   frontend:
     build: ./frontend
+    restart: unless-stopped
+    logging: *logging
     ports:
       - "8080:80"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
 volumes:
   redis-data:

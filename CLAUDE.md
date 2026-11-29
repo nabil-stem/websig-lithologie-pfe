@@ -119,6 +119,11 @@ npm run build ; npx oxlint src
 docker compose up --build                # UI http://localhost:8080, API :8000
 ```
 
+Production: `backend/requirements.lock` (regenerate with `uv pip compile pyproject.toml --python-version 3.12
+--python-platform x86_64-manylinux_2_28 -o requirements.lock`) is what the image installs. Compose services:
+frontend, api (2 uvicorn workers), worker, beat (cleanup every 6 h), redis — all with healthchecks/restart.
+Ops guide (FR): `docs/EXPLOITATION.md`. Sites catalogue: `backend/app/resources/sites.json`.
+
 Other tools (from `backend/`, venv python):
 - `scripts/make_fixtures.py --site khouribga-center|khouribga --emit <.nc> --s2-safe-dir C:/S2 --data-dir <dir>`
   builds prepared scenes (reference implementation of the PFE 1 contract).
@@ -159,6 +164,10 @@ edit the same file at the same time.
 | **OpenAI Codex CLI** | Self-contained implementation tickets with clear tests (e.g. `geocore` algorithms, exporters, test suites); second-opinion code review | ⚠️ `codex` on PATH (0.136) is too old for the account's models and `codex update` fails. Use the CLI bundled with the desktop app (0.171): `CODEX="/c/Program Files/WindowsApps/OpenAI.Codex_26.1120.6357.0_x64__2p2nqsd0c76g0/app/resources/codex.exe"` (the folder changes when the app updates: `find "/c/Program Files/WindowsApps" -maxdepth 4 -name codex.exe`). Run in background: `"$CODEX" exec -C "$(pwd -W)" -s workspace-write --skip-git-repo-check -o docs/tickets/T-nnn.codex-last-message.md "Read AGENTS.md and CLAUDE.md, then implement docs/tickets/T-nnn-*.md …" </dev/null` · review: `"$CODEX" exec review` |
 | **Google Antigravity** (GUI IDE, `~/AppData/Local/Programs/Antigravity`, no CLI) | Frontend UI iteration and browser-based visual checks, run **by the user** | Claude writes the ticket; the user opens the repo in Antigravity and points its agent at `AGENTS.md` + the ticket; Claude reviews the resulting diff |
 | **Claude in Chrome** | Visual verification of the running WebSIG, GIFs for the report | browser tools, after `npm run dev` |
+
+Codex quota: the ChatGPT plan has a usage limit ("You've hit your usage limit … try again at HH:MM").
+When it hits, do not wait: hand the same ticket to a Claude sub-agent (Agent tool, general-purpose,
+background) with the same file-scope rules, then review identically.
 
 Rules for delegation:
 1. Delegate only after the interface (function signatures / Pydantic schemas / route) is written down in the ticket.

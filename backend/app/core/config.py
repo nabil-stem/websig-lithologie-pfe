@@ -8,6 +8,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -29,6 +30,14 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
     # Optional location of full Sentinel-2 SAFE tiles kept outside the repo (Windows path limit).
     s2_safe_dir: Path | None = None
+    # NASA Earthdata Login token for EMIT downloads (Bearer). Never logged nor returned by the API.
+    earthdata_token: SecretStr | None = None
+    # Production
+    job_retention_days: int = 30   # finished jobs older than this are deleted by the beat task
+    task_soft_time_limit_s: int = 3 * 3600
+    task_hard_time_limit_s: int = 4 * 3600
+    stac_url: str = "https://earth-search.aws.element84.com/v1"
+    cmr_url: str = "https://cmr.earthdata.nasa.gov"
 
     @property
     def broker_url(self) -> str:

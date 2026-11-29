@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+import json
+import shutil
 import time
+from datetime import UTC, datetime, timedelta
 
+from celery.result import AsyncResult
+
+from app.core.config import get_settings
 from app.worker.celery_app import celery_app
 from app.worker.tasks.progress import celery_progress
 
@@ -17,3 +23,27 @@ def demo_task(self, seconds: float = 3.0, steps: int = 10) -> dict:
         report(i / steps, "calcul", f"Étape {i + 1}/{steps}")
         time.sleep(max(0.0, seconds) / steps)
     return {"message": "Tâche de démonstration terminée", "steps": steps}
+
+
+@celery_app.task(name="system.cleanup_jobs")
+def cleanup_jobs(retention_days: int | None = None) -> dict:
+    """Delete finished job folders older than the retention period (never a running job)."""
+    settings = get_settings()
+    days = settings.job_retention_days if retention_days is None else retention_days
+    limit = datetime.now(UTC) - timedelta(days=days)
+    removed, kept = [], 0
+    for folder in sorted(settings.jobs_dir.glob("*")):
+        record = folder / "job.json"
+        if not folder.is_dir() or not record.exists():
+            continue
+        try:
+            created = datetime.fromisoformat(json.loads(record.read_text("utf-8"))["created_at"])
+        except (ValueError, KeyError, json.JSONDecodeError):
+            continue
+        state = AsyncResult(folder.name, app=celery_app).state
+        if created < limit and state not in {"STARTED", "PROGRESS", "RETRY"}:
+            shutil.rmtree(folder, ignore_errors=True)
+            removed.append(folder.name)
+        else:
+            kept += 1
+    return {"removed": removed, "kept": kept, "retention_days": days}

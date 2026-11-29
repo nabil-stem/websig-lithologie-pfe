@@ -41,6 +41,13 @@ and outputs that open cleanly in their GIS.
    (EPSG:26192) or UTM 29N. It handles `;` or `,`, decimal commas and CP-1252 files saved by Excel. Errors
    are reported per line in French.
 
+## Visual review of the real run (E2E screenshot, demonstration seeds)
+- "Carbonate" covers the striped backfilled strips: at Khouribga these are mostly **spoil heaps (verses)** of
+  carbonate overburden. The signal is right, but the class must be named by field knowledge (« Stériles / verses »).
+- "Phosphate-compatible" covers the processing area and stockpiles. Plausible, but not an in-place unit.
+- "Marl" became a single 695 ha polygon: the real Al-OH signal is weak (p95 depth 0.023). This class needs
+  tighter seeds or a lower SAM threshold. It is a target for the calibration (QUESTIONS_ENCADRANT A1).
+
 ## Consequences / open points
 - The demonstration seeds are **not** geological ground truth. The defaults must be re-calibrated with OCP
   drill holes or mapped outcrops (precision/recall per lithology).

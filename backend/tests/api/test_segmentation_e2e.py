@@ -199,3 +199,35 @@ def test_random_walker_runs_with_several_classes(client, cube_job):
     classes = {c["name"]: c for c in report["classes"]}
     assert all(classes[n]["final_px"] > 0.7 * 1600 for n in BLOCKS)
     assert report["method"]["method"] == "random_walker" and fc["features"]
+
+
+def test_calibration_sweep_on_synthetic_ground_truth(cube_job):
+    """Ground truth = 30 points per lithology spread over each block; whole 100 m cells go to
+    seeds or validation. The sweep must rank settings and recommend one with high macro-F1."""
+    from app.core.config import get_settings
+    from app.services.calibration import calibrate
+    from geocore.m4_segmentation.calibration import spatial_block_split
+    from geocore.m4_segmentation.seeds import Seed
+
+    rng = np.random.default_rng(3)
+    truth = []
+    for name, (r0, r1, c0, c1) in BLOCKS.items():
+        for _ in range(30):
+            r, c = rng.integers(r0 + 3, r1 - 3), rng.integers(c0 + 3, c1 - 3)
+            lon, lat = _lonlat(r, c)
+            truth.append(Seed(lon, lat, name, "csv"))
+    seeds, val, split = spatial_block_split(truth, block_m=100.0)
+    cells = lambda pts: {(int((x - X0) // 100), int((Y1 - y) // 100))  # noqa: E731
+                         for x, y in (Transformer.from_crs(4326, 32629, always_xy=True)
+                                      .transform(p.lon, p.lat) for p in pts)}
+    assert not cells(seeds) & cells(val), "a spatial block was shared between seeds and validation"
+    assert all(s["spatially_independent"] for s in split.values())
+
+    out = calibrate(get_settings().jobs_dir / cube_job, truth, thresholds_deg=(1.0, 3.0),
+                    block_m=100.0, base_params={"min_area_ha": 0.1})
+    assert len(out["rows"]) == 4 and out["recommended"] is not None
+    best = out["recommended"]
+    assert best["macro_f1"] > 0.9 and best["coverage"] >= 0.5
+    row = next(r for r in out["rows"]
+               if r["sam_threshold_deg"] == 3.0 and r["absorption_validation"])
+    assert set(row["confusion"]) == set(BLOCKS)

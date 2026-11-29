@@ -1,0 +1,131 @@
+{
+ "note": "Graines de DÉMONSTRATION choisies par critères spectraux (ADR-001) sur le cube réel — pas une vérité terrain.",
+ "seeds": [
+  {
+   "lon": -6.8269523419349945,
+   "lat": 32.771087373390905,
+   "class_name": "Phosphate",
+   "source": "click",
+   "id": "demo-Phos-0"
+  },
+  {
+   "lon": -6.829369709178229,
+   "lat": 32.76824353386721,
+   "class_name": "Phosphate",
+   "source": "click",
+   "id": "demo-Phos-1"
+  },
+  {
+   "lon": -6.827601283184876,
+   "lat": 32.77073791222604,
+   "class_name": "Phosphate",
+   "source": "click",
+   "id": "demo-Phos-2"
+  },
+  {
+   "lon": -6.81139244016061,
+   "lat": 32.77009496730674,
+   "class_name": "Phosphate",
+   "source": "click",
+   "id": "demo-Phos-3"
+  },
+  {
+   "lon": -6.829143188881586,
+   "lat": 32.76878068822139,
+   "class_name": "Phosphate",
+   "source": "click",
+   "id": "demo-Phos-4"
+  },
+  {
+   "lon": -6.8300186203992626,
+   "lat": 32.76789405875776,
+   "class_name": "Phosphate",
+   "source": "click",
+   "id": "demo-Phos-5"
+  },
+  {
+   "lon": -6.812198609662826,
+   "lat": 32.75459813396479,
+   "class_name": "Calcaire / dolomie",
+   "source": "click",
+   "id": "demo-Calc-0"
+  },
+  {
+   "lon": -6.804647261475525,
+   "lat": 32.75789284273013,
+   "class_name": "Calcaire / dolomie",
+   "source": "click",
+   "id": "demo-Calc-1"
+  },
+  {
+   "lon": -6.804887169979605,
+   "lat": 32.75681489166203,
+   "class_name": "Calcaire / dolomie",
+   "source": "click",
+   "id": "demo-Calc-2"
+  },
+  {
+   "lon": -6.809776695158679,
+   "lat": 32.75762192247678,
+   "class_name": "Calcaire / dolomie",
+   "source": "click",
+   "id": "demo-Calc-3"
+  },
+  {
+   "lon": -6.80978994072809,
+   "lat": 32.757081075484216,
+   "class_name": "Calcaire / dolomie",
+   "source": "click",
+   "id": "demo-Calc-4"
+  },
+  {
+   "lon": -6.812913603495686,
+   "lat": 32.7515445033191,
+   "class_name": "Calcaire / dolomie",
+   "source": "click",
+   "id": "demo-Calc-5"
+  },
+  {
+   "lon": -6.821800176346397,
+   "lat": 32.772260383334846,
+   "class_name": "Marne / argile",
+   "source": "click",
+   "id": "demo-Marn-0"
+  },
+  {
+   "lon": -6.820587709523421,
+   "lat": 32.76069625746109,
+   "class_name": "Marne / argile",
+   "source": "click",
+   "id": "demo-Marn-1"
+  },
+  {
+   "lon": -6.822059323756113,
+   "lat": 32.76162365581617,
+   "class_name": "Marne / argile",
+   "source": "click",
+   "id": "demo-Marn-2"
+  },
+  {
+   "lon": -6.820600891295642,
+   "lat": 32.76015540682762,
+   "class_name": "Marne / argile",
+   "source": "click",
+   "id": "demo-Marn-3"
+  },
+  {
+   "lon": -6.803877942303308,
+   "lat": 32.754452530406525,
+   "class_name": "Marne / argile",
+   "source": "click",
+   "id": "demo-Marn-4"
+  },
+  {
+   "lon": -6.820543767734958,
+   "lat": 32.762499092534284,
+   "class_name": "Marne / argile",
+   "source": "click",
+   "id": "demo-Marn-5"
+  }
+ ]
+}

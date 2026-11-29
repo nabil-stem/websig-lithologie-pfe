@@ -91,6 +91,8 @@ def test_full_coregistration_recovers_shift_and_exports(client, scenes):
 
     rep = client.get(f"/api/processing/coregistration/{job_id}/report").json()
     assert rep["model"]["kind"] == "translation"
+    acc = rep["absolute_accuracy"]
+    assert acc["indicative_m"] >= acc["s2_geolocation_ce95_m"] == 7.0
     assert rep["shift_at_center"]["dy_px"] == pytest.approx(TRUE_SHIFT_PX[0], abs=0.1)
     assert rep["shift_at_center"]["dx_px"] == pytest.approx(TRUE_SHIFT_PX[1], abs=0.1)
     assert rep["rmse"]["after_px"] < rep["rmse"]["before_px"]

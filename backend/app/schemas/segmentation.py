@@ -10,12 +10,19 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+# The 4 lithological categories of the Benguerir / Ouled Abdoun literature (phosphate-rich,
+# carbonate-rich, clay-dominated, siliceous — ADR-003 B1) + one optional non-lithological class.
 LITHOLOGY_PRESETS: list[dict[str, str]] = [
-    {"name": "Phosphate", "color": "#e8b03a", "hint": "Couches phosphatées (exploitables)"},
-    {"name": "Calcaire / dolomie", "color": "#6fa8dc", "hint": "Bancs carbonatés intercalaires"},
-    {"name": "Marne / argile", "color": "#93c47d", "hint": "Intercalaires marneux, argiles"},
-    {"name": "Silex", "color": "#c27ba0", "hint": "Niveaux siliceux (chert)"},
-    {"name": "Stériles / verses", "color": "#999999", "hint": "Remblais, verses, recouvrement"},
+    {"name": "Phosphate", "color": "#e8b03a",
+     "hint": "Faciès riche en phosphate (couches exploitables) — creux CO₃ et Al-OH faibles"},
+    {"name": "Calcaire / dolomie", "color": "#6fa8dc",
+     "hint": "Faciès carbonaté (bancs intercalaires) — creux CO₃ marqué vers 2320–2340 nm"},
+    {"name": "Marne / argile", "color": "#93c47d",
+     "hint": "Faciès argileux / marneux — creux Al-OH vers 2205 nm"},
+    {"name": "Silex", "color": "#c27ba0",
+     "hint": "Faciès siliceux (chert, silex) — Si-OH large vers 2250 nm"},
+    {"name": "Stériles / verses", "color": "#999999",
+     "hint": "Classe d'occupation (remblais mélangés), non lithologique — optionnelle"},
 ]
 
 
@@ -61,7 +68,8 @@ class SegmentationParams(BaseModel):
     # Cleaning and vectorisation
     opening_radius_px: int = Field(1, ge=0, le=5)
     closing_radius_px: int = Field(1, ge=0, le=5)
-    min_area_ha: float = Field(0.5, ge=0, le=1000, description="Unité minimale de cartographie")
+    # ADR-003: ≈ 3 native EMIT pixels (0.36 ha each); smaller polygons are resampling artefacts.
+    min_area_ha: float = Field(1.0, ge=0, le=1000, description="Unité minimale de cartographie")
     simplify_m: float = Field(10.0, ge=0, le=200)
     # Processing extent
     margin_m: float = Field(1500.0, ge=100, le=20_000, description="Marge autour des graines")

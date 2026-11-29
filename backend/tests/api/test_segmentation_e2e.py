@@ -158,6 +158,8 @@ def test_region_growing_maps_each_lithology_where_the_geologist_put_seeds(client
     reasons = {r["id"]: r["reason"] for r in report["seeds_rejected"]}
     assert "végétation" in reasons["veg"] and "hors" in reasons["far"]
     assert report["excluded"]["ndvi_px"] >= 40 * 40 * 0.9
+    sens = report["excluded"]["ndvi_fraction_by_threshold"]     # ADR-003 sensitivity analysis
+    assert set(sens) == {"0.2", "0.3", "0.4"} and sens["0.2"] >= sens["0.3"] >= sens["0.4"] > 0
     # Disconnected look-alike is NOT annexed by region growing (spatial constraint).
     lon, lat = _lonlat(70, 70)
     assert not any(shape(f["geometry"]).contains(Point(lon, lat)) for f in fc["features"])
@@ -228,6 +230,10 @@ def test_calibration_sweep_on_synthetic_ground_truth(cube_job):
     assert len(out["rows"]) == 4 and out["recommended"] is not None
     best = out["recommended"]
     assert best["macro_f1"] > 0.9 and best["coverage"] >= 0.5
+    first = out["rows"][0]
+    assert first["accuracy_ci95"] is not None and "meets_target" in first
+    some = next(iter(first["per_class"].values()))
+    assert "users_accuracy_ci95" in some and "producers_accuracy_ci95" in some
     row = next(r for r in out["rows"]
                if r["sam_threshold_deg"] == 3.0 and r["absorption_validation"])
     assert set(row["confusion"]) == set(BLOCKS)

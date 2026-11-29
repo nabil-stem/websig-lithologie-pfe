@@ -42,6 +42,7 @@ class PipelineResult:
     nodata_px: int
     band_mask: np.ndarray | None
     mean_sam: dict[str, float | None] = field(default_factory=dict)
+    ndvi_sensitivity: dict = field(default_factory=dict)
 
 
 def _seed_bounds(points: Sequence, crs: str, margin_m: float):
@@ -96,10 +97,23 @@ def run_pipeline(
     finite = np.isfinite(cube).all(axis=0)
     allowed = finite.copy()
     ndvi_excluded = 0
+    ndvi_sensitivity: dict[str, float] = {}
     if need_ndvi:
-        veg = ndvi(win.data[n_hsi], win.data[n_hsi + 1]) > params["ndvi_max"]
+        index = ndvi(win.data[n_hsi], win.data[n_hsi + 1])
+        veg = index > params["ndvi_max"]
         ndvi_excluded = int((veg & finite).sum())
         allowed &= ~veg
+        # No universal NDVI threshold exists for lithological masking (ADR-003): report how much of
+        # the window each common threshold would exclude, so the choice can be justified per site.
+        n_valid = max(int(finite.sum()), 1)
+        for t in (0.2, 0.3, 0.4):
+            ndvi_sensitivity[f"{t:.1f}"] = round(float(((index > t) & finite).sum()) / n_valid, 4)
+        spread = ndvi_sensitivity["0.2"] - ndvi_sensitivity["0.4"]
+        if spread > 0.10:
+            warnings.append(
+                "Masque NDVI sensible au seuil : "
+                f"{100 * ndvi_sensitivity['0.2']:.0f} % exclu à 0,2 "
+                f"contre {100 * ndvi_sensitivity['0.4']:.0f} % à 0,4 — vérifier sur le terrain.")
     elif params["ndvi_exclusion"]:
         warnings.append("NDVI indisponible (bandes B04/B08 absentes du cube) : exclusion ignorée")
 
@@ -194,4 +208,5 @@ def run_pipeline(
         labels=labels, names=names, win=win, used_px=used_px, given=given, rejected=rejected,
         warnings=warnings, counts=counts, absorption=absorption, threshold_label=threshold_label,
         ndvi_excluded=ndvi_excluded, nodata_px=int((~finite).sum()), band_mask=band_mask,
+        ndvi_sensitivity=ndvi_sensitivity,
         mean_sam=mean_sam)

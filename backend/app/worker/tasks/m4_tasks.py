@@ -108,7 +108,8 @@ def segmentation_task(self, cube_job_id: str, seeds: list[dict], params: dict) -
                    "spectral_range": params["spectral_range"]},
         "classes": classes,
         "seeds_rejected": rejected,
-        "excluded": {"ndvi_px": ndvi_excluded, "nodata_px": res.nodata_px},
+        "excluded": {"ndvi_px": ndvi_excluded, "nodata_px": res.nodata_px,
+                     "ndvi_fraction_by_threshold": res.ndvi_sensitivity},
         "absorption": absorption,
         "warnings": warnings,
         "limitations": [

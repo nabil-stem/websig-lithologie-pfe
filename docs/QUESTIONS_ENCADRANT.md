@@ -32,6 +32,17 @@
 
 ---
 
+## En attendant la réponse
+
+Des réponses provisoires, fondées sur la littérature et sur des mesures faites sur les données réelles,
+sont appliquées et documentées dans
+[`decisions/ADR-003-provisional-answers.md`](decisions/ADR-003-provisional-answers.md) :
+- 4 classes de la littérature de Benguerir ;
+- NDVI 0,30 avec une analyse de sensibilité ;
+- unité minimale de 1 ha ;
+- critère de réussite OA ≥ 0,85 avec intervalles de confiance ;
+- précision absolue indicative du recalage d'environ 7 m ⊕ résidu hold-out.
+
 ## Questions détaillées (par priorité)
 
 ### A. Données de vérité terrain — **bloquant pour la calibration**

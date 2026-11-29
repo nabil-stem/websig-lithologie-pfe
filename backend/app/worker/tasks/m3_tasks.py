@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -41,6 +42,25 @@ def _write_geotiff(path: Path, array: np.ndarray, grid, description: str) -> Non
     ) as dst:
         dst.write(array.astype("float32"), 1)
         dst.set_band_description(1, description)
+
+
+# Sentinel-2 L1C/L2A absolute geolocation (ESA MPC): requirement CE95 < 12.5 m without GCPs;
+# with the Global Reference Image (processing baseline ≥ 04.00) ≈ 7 m CE95. ADR-003.
+S2_GEOLOCATION_CE95_M = 7.0
+
+
+def _absolute_accuracy(registration_report: dict) -> dict:
+    """Indicative absolute accuracy of the registered HSI: S2 geolocation ⊕ hold-out residual."""
+    holdout = (registration_report.get("holdout") or {}).get("holdout_residual_m")
+    if holdout is None:
+        return {"indicative_m": None, "reference": "Sentinel-2", "note": "hold-out indisponible"}
+    return {
+        "reference": "Sentinel-2 (géolocalisation GRI ≈ 7 m CE95, exigence < 12,5 m)",
+        "s2_geolocation_ce95_m": S2_GEOLOCATION_CE95_M,
+        "holdout_residual_m": round(holdout, 2),
+        "indicative_m": round(math.hypot(S2_GEOLOCATION_CE95_M, holdout), 1),
+        "note": "Indicatif (combinaison quadratique) — à confirmer par points de contrôle GPS.",
+    }
 
 
 @celery_app.task(bind=True, name="m3.coregistration")
@@ -120,6 +140,7 @@ def coregistration_task(self, hsi_scene_id: str, msi_scene_id: str, params: dict
         "params": params,
         **result.report,
         "fusion": fusion,
+        "absolute_accuracy": _absolute_accuracy(result.report),
     }
     (out / REPORT_NAME).write_text(json.dumps(report, indent=2, ensure_ascii=False), "utf-8")
     report_progress(1.0, "terminé", "Recalage terminé")

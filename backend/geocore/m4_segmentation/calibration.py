@@ -93,17 +93,40 @@ def evaluate_points(
         recall = tp / support if support else None
         f1 = (2 * precision * recall / (precision + recall)
               if precision and recall else 0.0 if support else None)
+        # Olofsson et al. (2014) vocabulary: user's accuracy = precision (commission error),
+        # producer's accuracy = recall (omission error), each with a 95 % Wilson interval.
         per_class[name] = {"support": support, "tp": tp, "precision": precision,
-                           "recall": recall, "f1": f1}
+                           "recall": recall, "f1": f1,
+                           "users_accuracy_ci95": wilson_ci(tp, predicted),
+                           "producers_accuracy_ci95": wilson_ci(tp, support)}
     f1s = [v["f1"] for v in per_class.values() if v["f1"] is not None]
+    accuracy = correct / labelled if labelled else None
     return {
         "confusion": confusion,
         "per_class": per_class,
         "macro_f1": float(np.mean(f1s)) if f1s else None,
-        "accuracy_on_labelled": correct / labelled if labelled else None,
+        "accuracy_on_labelled": accuracy,
+        "accuracy_ci95": wilson_ci(correct, labelled),
         "coverage": labelled / inside if inside else 0.0,
         "points_inside": inside,
+        "meets_target": None if accuracy is None else bool(accuracy >= TARGET_OVERALL_ACCURACY),
     }
+
+
+# Provisional success criterion (ADR-003): overall accuracy ≥ 0.85 on spatially independent
+# validation points; reference: 0.92 reported for 4 waste-rock classes with PRISMA at Benguerir.
+TARGET_OVERALL_ACCURACY = 0.85
+
+
+def wilson_ci(successes: int, n: int, z: float = 1.96) -> tuple[float, float] | None:
+    """95 % Wilson score interval for a proportion (robust for small samples and p near 0/1)."""
+    if n <= 0:
+        return None
+    p = successes / n
+    denom = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / denom
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denom
+    return (round(max(0.0, centre - half), 4), round(min(1.0, centre + half), 4))
 
 
 def recommend(rows: list[dict], *, min_coverage: float = 0.5) -> dict | None:

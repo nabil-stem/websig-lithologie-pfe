@@ -5,7 +5,7 @@ import {
   type LngLat,
   type Map as MlMap,
   type MapLayerMouseEvent,
-  type MapMouseEvent,
+  type MapMouseEvent, type MapTouchEvent,
 } from "maplibre-gl";
 import type { FeatureCollection, Polygon } from "geojson";
 import { dataApi, type Bbox } from "../../api/client";
@@ -100,6 +100,19 @@ export function useRoiLayer(map: MlMap | null, opts: {
       }
       latest.current.onDrawn(cornersToBbox(a.lngLat, b.lngLat));
     };
+    // Touch (field tablets): one finger draws; a second finger is left to pinch-zoom.
+    const touchDown = (e: MapTouchEvent) => {
+      if (e.points.length !== 1) return;
+      e.preventDefault();
+      start = { lngLat: e.lngLat.wrap(), x: e.point.x, y: e.point.y };
+      current = start;
+    };
+    const touchMove = (e: MapTouchEvent) => {
+      if (!start || e.points.length !== 1) return;
+      e.preventDefault();
+      current = { lngLat: e.lngLat.wrap(), x: e.point.x, y: e.point.y };
+      source()?.setData(bboxCollection(cornersToBbox(start.lngLat, current.lngLat)));
+    };
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       e.preventDefault();
@@ -108,11 +121,17 @@ export function useRoiLayer(map: MlMap | null, opts: {
     };
     map.on("mousedown", down);
     map.on("mousemove", move);
+    map.on("touchstart", touchDown);
+    map.on("touchmove", touchMove);
+    map.on("touchend", up);
     document.addEventListener("mouseup", up);
     document.addEventListener("keydown", key);
     return () => {
       map.off("mousedown", down);
       map.off("mousemove", move);
+      map.off("touchstart", touchDown);
+      map.off("touchmove", touchMove);
+      map.off("touchend", up);
       document.removeEventListener("mouseup", up);
       document.removeEventListener("keydown", key);
       canvas.style.cursor = previousCursor;

@@ -89,6 +89,7 @@ export interface RegistrationReport {
   correlation_mean: { before: number; after: number };
   limitations: string[];
   fusion: { file: string; band_count: number; msi_band_count: number; hsi_band_count: number; size_bytes: number } | null;
+  absolute_accuracy?: { indicative_m: number | null; s2_geolocation_ce95_m?: number; note: string; reference?: string };
 }
 
 export interface SpectrumBand {
@@ -202,7 +203,7 @@ export interface SegmentationReport {
   };
   classes: SegmentationClassResult[];
   seeds_rejected: { id?: string | null; class_name: string; lon: number; lat: number; reason: string }[];
-  excluded: { ndvi_px: number; nodata_px: number };
+  excluded: { ndvi_px: number; nodata_px: number; ndvi_fraction_by_threshold?: Record<string, number> };
   absorption: Record<string, unknown> | null;
   warnings: string[];
   limitations: string[];

@@ -116,8 +116,10 @@ export function BeforeAfterComparator({ jobId, onClose }: { jobId: string; onClo
           const { pair: currentPair, opacity: currentOpacity } = settings.current;
           setRaster(map, jobId, (index === 0 ? currentPair.left : currentPair.right).name, currentOpacity);
         });
-        map.on("error", () => {
-          if (alive) setError("Certaines tuiles n’ont pas pu être chargées.");
+        // Only our own raster counts: a missing external basemap tile must not raise a false alarm.
+        map.on("error", (event) => {
+          const sourceId = (event as { sourceId?: string }).sourceId;
+          if (alive && sourceId === LAYER_ID) setError("Certaines tuiles n’ont pas pu être chargées.");
         });
       }
       const [left, right] = created;

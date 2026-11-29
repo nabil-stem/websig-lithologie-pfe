@@ -37,6 +37,15 @@ export function RegistrationReportView({ report, files, jobId }: { report: Regis
             ? `${m(report.holdout.holdout_residual_m)} (${report.holdout.fit_windows} ajust. / ${report.holdout.holdout_windows} contrôle)`
             : "indisponible"}
         </dd>
+        {report.absolute_accuracy?.indicative_m != null && (
+          <>
+            <dt>Précision absolue</dt>
+            <dd title={report.absolute_accuracy.note}>
+              ≈ {m(report.absolute_accuracy.indicative_m)}{" "}
+              <span className="muted">(indicatif : S2 ≈ {report.absolute_accuracy.s2_geolocation_ce95_m} m CE95 ⊕ hold-out)</span>
+            </dd>
+          </>
+        )}
         <dt>Fenêtres</dt>
         <dd>
           {report.windows.reliable} fiables / {report.windows.measured} mesurées / {report.windows.total}

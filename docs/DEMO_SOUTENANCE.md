@@ -25,7 +25,7 @@ Lancer `cd frontend; npx playwright test` : tout doit être vert. Prévoir les c
 
 | Mesure | Valeur |
 |---|---|
-| Tests automatisés backend | 145 (hors ligne) |
+| Tests automatisés backend | 147 (hors ligne) |
 | Tests E2E navigateur (Playwright, pile Docker réelle) | 5/5 : CSV Lambert, smoke, Données Benguerir (catalogues réels), recalage réel (56 s), annotation (18 s) |
 | Recherche catalogues (Benguerir, 7 mois) | 2,4 s — paire EMIT + S2 du 27/11/2023 classée 1re (2,6 h d'écart, 99 % de couverture) |
 | Acquisition S2 fenêtrée (mine de Benguerir 15 × 18 km) | 15 s, aucune tuile complète téléchargée |

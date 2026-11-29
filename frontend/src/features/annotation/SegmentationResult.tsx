@@ -30,6 +30,13 @@ export function SegmentationResult({ report, opacity, onOpacity }: {
         <dt>Fenêtre</dt><dd>{n(report.window.width)} × {n(report.window.height)} px · {n(report.window.resolution_m, 1)} m/px</dd>
         <dt>Bandes HSI</dt><dd>{report.window.hsi_bands_used} · {report.window.spectral_range === "swir" ? "SWIR" : "VNIR + SWIR"}</dd>
         <dt>Exclusions</dt><dd>NDVI : {n(report.excluded.ndvi_px)} px · sans données : {n(report.excluded.nodata_px)} px</dd>
+        {report.excluded.ndvi_fraction_by_threshold && (
+          <><dt>Sensibilité NDVI</dt><dd>
+            {Object.entries(report.excluded.ndvi_fraction_by_threshold)
+              .map(([t, f]) => `${t.replace(".", ",")} → ${(f * 100).toFixed(1).replace(".", ",")} %`).join(" · ")}
+            <span className="muted"> de la zone exclue selon le seuil</span>
+          </dd></>
+        )}
       </dl>
       <div className="annotation-table-wrap" tabIndex={0} role="region" aria-label="Résultats par classe">
         <table className="annotation-table">

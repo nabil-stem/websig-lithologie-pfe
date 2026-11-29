@@ -7,7 +7,7 @@ export const DEFAULT_PARAMS: SegmentationParams = {
   ndvi_exclusion: true, ndvi_max: 0.3, absorption_validation: true,
   absorption_keys: ["aloh_2205", "co3_2330", "fe3_900"], absorption_k_mad: 3,
   absorption_mad_floor: 0.01, phosphate_preset: false, opening_radius_px: 1, closing_radius_px: 1,
-  min_area_ha: 0.5, simplify_m: 10, margin_m: 1500, max_pixels: 400_000,
+  min_area_ha: 1, simplify_m: 10, margin_m: 1500, max_pixels: 400_000,
 };
 
 type NumericKey = { [K in keyof SegmentationParams]: SegmentationParams[K] extends number ? K : never }[keyof SegmentationParams];

@@ -30,18 +30,21 @@ Les trois derniers pixels sont superposés pour comparaison.
 - **Import CSV de sondages** : colonnes `X;Y` (ou `lon;lat`), `sondage` (identifiant) et `faciès`
   (classe). Choisir le système : **Lambert Nord Maroc (EPSG:26191)** est le référentiel OCP usuel.
   Séparateur `;` ou `,` et virgule décimale acceptés. Les lignes en erreur sont listées avec leur numéro.
+- Classes proposées : les 4 faciès de la littérature de Benguerir et d'Ouled Abdoun (riche en phosphate,
+  carbonaté, argileux/marneux, siliceux). « Stériles / verses » est une classe d'occupation.
 - Placer **au moins 5 graines par lithologie**, sur des pixels homogènes (centre d'un banc, pas une bordure).
 
 ## 4. Propager et valider
 - **Croissance de région** (par défaut) : ne s'étend qu'aux pixels connexes aux graines. Seuil SAM
   recommandé **2–4°** (défaut 3°). Au-delà, la propagation envahit les surfaces voisines.
 - **Random Walker** : partage toute la zone entre les classes (≥ 2 classes nécessaires).
+- Choix provisoires en attendant l'encadrant : voir `decisions/ADR-003-provisional-answers.md`.
 - Contraintes géologiques actives par défaut :
   - **Exclusion NDVI** > 0,30 : la végétation n'est jamais annexée.
   - **Validation des creux SWIR** : un pixel est gardé si ses profondeurs de bande (Al-OH, CO₃, Fe³⁺)
     ressemblent à celles des graines de sa classe. C'est ce qui sépare un phosphate propre d'un banc
     phosphaté carbonaté.
-  - **Surface minimale** (0,5 ha) et lissage morphologique.
+  - **Surface minimale** (1 ha ≈ 3 pixels EMIT natifs) et lissage morphologique.
 
 ## 5. Lire et exporter le résultat
 - Polygones colorés par lithologie. Un clic donne la classe, la surface (ha) et le SAM moyen (°).

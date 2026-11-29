@@ -1,0 +1,131 @@
+"""Module 3 Celery task: prepared scenes → common grid → registration → fused COG + JSON report."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+
+import numpy as np
+
+from app.core.config import get_settings
+from app.services.jobs import job_dir
+from app.services.scenes import load_scene
+from app.worker.celery_app import celery_app
+from app.worker.tasks.progress import ProgressCallback, celery_progress
+from geocore.io import read_scene
+from geocore.m3_coregistration import register_grids
+from geocore.m3_coregistration.fusion import fuse_to_cog
+from geocore.m3_coregistration.grid_build import build_common_grids
+
+REPORT_NAME = "report.json"
+COG_NAME = "fused_cube.tif"
+
+
+def _sub(report: ProgressCallback, start: float, end: float) -> ProgressCallback:
+    """Map a geocore 0..1 progress onto [start, end] of the whole job."""
+    return lambda p, step, msg="": report(start + (end - start) * float(p), step, msg)
+
+
+def _write_geotiff(path: Path, array: np.ndarray, grid, description: str) -> None:
+    import rasterio
+    from rasterio.transform import Affine
+
+    a, b, c, d, e, f = grid.transform
+    with rasterio.open(
+        path, "w", driver="GTiff", width=array.shape[1], height=array.shape[0], count=1,
+        dtype="float32", crs=grid.crs, transform=Affine(a, b, c, d, e, f), nodata=np.nan,
+        compress="deflate", tiled=True,
+    ) as dst:
+        dst.write(array.astype("float32"), 1)
+        dst.set_band_description(1, description)
+
+
+@celery_app.task(bind=True, name="m3.coregistration")
+def coregistration_task(self, hsi_scene_id: str, msi_scene_id: str, params: dict) -> dict:
+    report_progress = celery_progress(self)
+    settings = get_settings()
+    out = job_dir(self.request.id)
+    out.mkdir(parents=True, exist_ok=True)
+
+    report_progress(0.0, "lecture", "Lecture des scènes préparées")
+    hsi_scene, msi_scene = load_scene(hsi_scene_id), load_scene(msi_scene_id)
+    if hsi_scene.kind != "hsi" or msi_scene.kind != "msi":
+        raise ValueError("Il faut une scène hyperspectrale (hsi) et une scène Sentinel-2 (msi)")
+    msi = read_scene(msi_scene.model_dump(mode="json"), settings.data_dir)
+    hsi = read_scene(hsi_scene.model_dump(mode="json"), settings.data_dir)
+    band = params.get("band", "B08")
+    if band not in msi.band_names:
+        raise ValueError(f"Bande {band} absente de la scène Sentinel-2")
+
+    report_progress(0.05, "grille", "Grille commune et bandes synthétiques")
+    cloud = hsi.quality if hsi.quality is not None and hsi.quality.dtype.kind == "f" else None
+    co = build_common_grids(
+        msi.data[msi.band_names.index(band)], msi.transform, msi.crs,
+        hsi.data, hsi.transform, hsi.crs, hsi.wavelengths_nm, hsi.good,
+        band=band, resolution_m=params.get("resolution_m", 60.0),
+        hsi_quality=cloud,
+        max_cloud_probability=params.get("max_cloud_probability", 0.5),
+    )
+    window = int(params.get("window_px", 128))
+    result = register_grids(
+        co.reference, co.moving, resolution_m=co.grid.resolution_m,
+        fc=params.get("fc", 0.15), size_px=window,
+        stride_px=int(params.get("stride_px") or window // 2),
+        upsample=int(params.get("upsample", 100)), min_valid=params.get("min_valid", 0.95),
+        r_min=params.get("r_min", 0.5), mad_k=params.get("mad_k", 3.0),
+        min_gain=params.get("min_affine_gain", 0.20),
+        progress=_sub(report_progress, 0.10, 0.55),
+    )
+    _write_geotiff(out / "reference_60m.tif", co.reference, co.grid, f"Sentinel-2 {band} 60 m")
+    _write_geotiff(out / "moving_60m.tif", co.moving, co.grid, f"HSI {band} synthétique 60 m")
+    _write_geotiff(out / "corrected_60m.tif", result.corrected, co.grid, "HSI recalée 60 m")
+    result.measurements.to_csv(out / "windows.csv", index=False)
+
+    fusion = None
+    if params.get("export_cog", True):
+        fused = fuse_to_cog(
+            out / COG_NAME,
+            msi=msi.data, msi_transform=msi.transform, msi_crs=msi.crs,
+            msi_band_names=msi.band_names, msi_wavelengths_nm=msi.wavelengths_nm,
+            hsi=hsi.data, hsi_transform=hsi.transform, hsi_crs=hsi.crs,
+            hsi_wavelengths_nm=hsi.wavelengths_nm, hsi_good=hsi.good, hsi_fwhm_nm=hsi.fwhm_nm,
+            model=result.model, grid60=co.grid, progress=_sub(report_progress, 0.55, 0.98),
+        )
+        fusion = {
+            "file": fused.path.name, "bands_file": fused.bands_json_path.name,
+            "band_count": fused.band_count, "msi_band_count": fused.msi_band_count,
+            "hsi_band_count": fused.hsi_band_count, "width": fused.width,
+            "height": fused.height, "crs": fused.crs, "size_bytes": fused.size_bytes,
+        }
+
+    report = {
+        "job_id": self.request.id,
+        "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "inputs": {
+            "hsi": {"scene_id": hsi_scene.scene_id, "sensor": hsi_scene.sensor,
+                    "acquired_at": hsi_scene.acquired_at.isoformat()},
+            "msi": {"scene_id": msi_scene.scene_id, "sensor": msi_scene.sensor,
+                    "acquired_at": msi_scene.acquired_at.isoformat()},
+            "time_gap_hours": round(
+                abs((hsi_scene.acquired_at - msi_scene.acquired_at).total_seconds()) / 3600, 3),
+            "synthetic_band": {"name": band, "hsi_bands_used": len(co.hsi_bands_used)},
+            "clear_fraction": round(co.clear_fraction, 4),
+        },
+        "params": params,
+        **result.report,
+        "fusion": fusion,
+    }
+    (out / REPORT_NAME).write_text(json.dumps(report, indent=2, ensure_ascii=False), "utf-8")
+    report_progress(1.0, "terminé", "Recalage terminé")
+
+    rmse = result.report["rmse"]
+    return {
+        "report": REPORT_NAME,
+        "cog": fusion["file"] if fusion else None,
+        "model": result.report["model"]["kind"],
+        "shift_at_center": result.report["shift_at_center"],
+        "rmse_before_m": rmse["before_m"],
+        "rmse_after_m": rmse["after_m"],
+        "holdout_residual_m": (result.report["holdout"] or {}).get("holdout_residual_m"),
+    }

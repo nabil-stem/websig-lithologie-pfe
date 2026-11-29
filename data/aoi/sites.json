@@ -1,0 +1,5 @@
+{
+  "khouribga": {"name": "Ouled Abdoun — AOI complète", "bbox": [-7.0, 32.6, -6.5, 32.95], "date": "2022-08-19"},
+  "khouribga-center": {"name": "Khouribga — zone de développement", "bbox": [-6.95, 32.66, -6.70, 32.86], "date": "2022-08-19"},
+  "khouribga-demo": {"name": "Khouribga — mini ROI (trop petite pour fenêtres 128 px)", "bbox": [-6.85, 32.75, -6.80, 32.80], "date": "2022-08-19"}
+}

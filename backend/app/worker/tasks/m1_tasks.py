@@ -1,0 +1,121 @@
+"""PFE 1 Celery task: acquire (EMIT download / Sentinel-2 windowed COG read) and prepare scenes.
+
+Sentinel-2: only the ROI window of each band is read from the public COGs (HTTP range requests),
+so no 1 GB tile is downloaded. EMIT: the reflectance granule is downloaded once (resumable,
+size + checksum verified), then clipped to the ROI on its native grid. Both end as prepared scenes
+in data/interim (SceneProduct contract) consumed unchanged by Modules 3 and 4.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+from app.core.config import get_settings
+from app.services.catalog import earthdata_status, http_session
+from app.worker.celery_app import celery_app
+from app.worker.tasks.progress import celery_progress
+from geocore.acquisition.cmr_emit import search_emit
+from geocore.acquisition.download import download_file
+from geocore.acquisition.stac_s2 import read_s2_window, search_s2
+from geocore.io.emit import read_emit_l3
+from geocore.io.scene import write_scene
+
+
+def _roi(bbox) -> dict:
+    w, s, e, n = bbox
+    return {"type": "Polygon", "coordinates": [[[w, s], [e, s], [e, n], [w, n], [w, s]]]}
+
+
+def _stamp(iso: str) -> str:
+    return datetime.fromisoformat(iso.replace("Z", "+00:00")).strftime("%Y%m%dT%H%M%S")
+
+
+def _window(iso: str, days: int = 1) -> tuple[str, str]:
+    d = datetime.fromisoformat(iso.replace("Z", "+00:00")).date()
+    return (d - timedelta(days=days)).isoformat(), (d + timedelta(days=days)).isoformat()
+
+
+def emit_date_from_id(emit_id: str) -> str:
+    # EMIT_L3_RFL_002_20231127T140054 → 2023-11-27T14:00:54Z
+    stamp = next(p for p in emit_id.split("_") if len(p) == 15 and p[8] == "T")
+    return datetime.strptime(stamp, "%Y%m%dT%H%M%S").replace(tzinfo=UTC).isoformat()
+
+
+@celery_app.task(bind=True, name="m1.acquire")
+def acquire_task(self, label: str, bbox: list[float], emit_id: str | None,
+                 s2_ids: list[str]) -> dict:
+    report = celery_progress(self)
+    settings = get_settings()
+    interim, raw = settings.interim_dir, settings.data_dir / "raw"
+    session = http_session()
+    scenes: list[str] = []
+    share_s2 = 0.35 if emit_id else 0.95
+
+    # --- Sentinel-2 (public COGs, windowed read) ------------------------------------------
+    if s2_ids:
+        report(0.01, "sentinel2", "Recherche des tuiles Sentinel-2")
+        first_date = s2_ids[0].split("_")[2]           # S2A_29SNR_20231127_0_L2A
+        day = f"{first_date[:4]}-{first_date[4:6]}-{first_date[6:]}"
+        items = [i for i in search_s2(bbox, day, day, session=session) if i.id in s2_ids]
+        missing = sorted(set(s2_ids) - {i.id for i in items})
+        if missing:
+            raise ValueError("Scènes Sentinel-2 introuvables dans le catalogue : "
+                             + ", ".join(missing))
+        stack = read_s2_window(
+            items, bbox, progress=lambda p, step, msg="": report(0.02 + share_s2 * p, step, msg))
+        sat = items[0].id.split("_")[0].lower()
+        scene_id = f"{sat}_{_stamp(items[0].datetime)}_{label}"
+        write_scene(interim, scene_id, stack, sensor="SENTINEL2", kind="msi",
+                    acquired_at=items[0].datetime, roi_geojson=_roi(bbox),
+                    data_dir=settings.data_dir)
+        prov = raw / "sentinel2" / scene_id
+        prov.mkdir(parents=True, exist_ok=True)
+        (prov / "provenance.json").write_text(json.dumps({
+            "items": [{"id": i.id, "datetime": i.datetime, "cloud_cover": i.cloud_cover,
+                       "assets": i.assets, "boa_offset_applied": i.boa_offset_applied,
+                       "processing_baseline": i.processing_baseline} for i in items],
+            "source": settings.stac_url, "bbox": bbox,
+            "acquired": datetime.now(UTC).isoformat(timespec="seconds"),
+        }, indent=2), "utf-8")
+        scenes.append(scene_id)
+
+    # --- EMIT (authenticated download, resumable, verified) ----------------------------------
+    if emit_id:
+        if earthdata_status() == "missing":
+            raise PermissionError(
+                "Téléchargement EMIT impossible : aucun jeton NASA Earthdata configuré sur le "
+                "serveur (WEBSIG_EARTHDATA_TOKEN dans .env, voir docs/EXPLOITATION.md).")
+        start = 0.02 + share_s2 if s2_ids else 0.02
+        report(start, "emit", "Recherche de la granule EMIT")
+        d_from, d_to = _window(emit_date_from_id(emit_id))
+        granule = next((g for g in search_emit(bbox, d_from, d_to, session=session)
+                        if g.id == emit_id), None)
+        if granule is None or not granule.data_url:
+            raise ValueError(f"Granule EMIT introuvable ou sans lien de données : {emit_id}")
+        dest = raw / "emit" / emit_id / Path(granule.data_url).name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        token = settings.earthdata_token.get_secret_value() if settings.earthdata_token else None
+        info = download_file(
+            granule.data_url, dest, session=session, bearer_token=token,
+            # CMR sizes in MB are rounded: only an exact byte count may be enforced strictly;
+            # the checksum is the real integrity check.
+            expected_size=granule.size_bytes if granule.size_exact else None,
+            checksum=granule.checksum,
+            checksum_algorithm=granule.checksum_algorithm,
+            progress=lambda p, step, msg="": report(start + 0.5 * (1 - start) * p, "emit", msg))
+        (dest.parent / "download.json").write_text(json.dumps({
+            **{k: v for k, v in info.items() if k != "path"}, "url": granule.data_url,
+            "granule": emit_id, "downloaded": datetime.now(UTC).isoformat(timespec="seconds"),
+        }, indent=2), "utf-8")
+        report(start + 0.5 * (1 - start), "preparation", "Découpage EMIT sur l'emprise")
+        stack = read_emit_l3(dest, tuple(bbox))
+        scene_id = f"emit_{_stamp(granule.datetime)}_{label}"
+        write_scene(interim, scene_id, stack, sensor="EMIT", kind="hsi",
+                    acquired_at=granule.datetime, roi_geojson=_roi(bbox),
+                    data_dir=settings.data_dir)
+        scenes.append(scene_id)
+
+    report(1.0, "terminé", f"{len(scenes)} scène(s) préparée(s)")
+    return {"scenes": scenes}

@@ -1,0 +1,144 @@
+"""PFE 1 routes and the m1.acquire task, with the network replaced by in-memory fakes."""
+
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from geocore.io.scene import RasterStack
+
+BBOX = [-7.95, 32.20, -7.90, 32.25]
+
+
+def _s2_stack():
+    data = np.full((10, 40, 50), 0.2, "float32")
+    names = ["B02", "B03", "B04", "B08", "B05", "B06", "B07", "B8A", "B11", "B12"]
+    wl = np.array([492, 559, 665, 833, 704, 739, 780, 864, 1610, 2186], float)
+    return RasterStack(data=data, transform=(10.0, 0.0, 590_000.0, 0.0, -10.0, 3_565_000.0),
+                       crs="EPSG:32629", band_names=names, wavelengths_nm=wl, fwhm_nm=None,
+                       good=np.ones(10, bool), quality=np.full((40, 50), 4, "uint8"))
+
+
+def _emit_stack():
+    wl = np.linspace(400, 2450, 20)
+    return RasterStack(data=np.full((20, 8, 9), 0.3, "float32"),
+                       transform=(0.0006, 0.0, -7.95, 0.0, -0.0006, 32.25), crs="EPSG:4326",
+                       band_names=[f"emit_b{i:03d}" for i in range(1, 21)], wavelengths_nm=wl,
+                       fwhm_nm=np.full(20, 8.0), good=np.ones(20, bool),
+                       quality=np.zeros((8, 9), "float32"))
+
+
+S2_ITEM = SimpleNamespace(id="S2A_29SNR_20231127_0_L2A", datetime="2023-11-27T11:22:10Z",
+                          cloud_cover=4.8, footprint={"type": "Polygon", "coordinates": []},
+                          coverage_pct=100.0, epsg=32629, mgrs="29SNR", boa_offset_applied=True,
+                          processing_baseline="05.09", assets={"B04": "https://x/B04.tif"})
+EMIT_GRANULE = SimpleNamespace(id="EMIT_L3_RFL_002_20231127T140054",
+                               datetime="2023-11-27T14:00:54Z", cloud_cover=0.0,
+                               footprint={"type": "Polygon", "coordinates": []}, coverage_pct=100.0,
+                               data_url="https://data.lpdaac.earthdatacloud.nasa.gov/x/g.nc",
+                               size_bytes=10, size_exact=False, checksum=None,
+                               checksum_algorithm=None)
+
+
+@pytest.fixture()
+def fake_network(monkeypatch, tmp_path):
+    from app.worker.tasks import m1_tasks
+
+    def fake_download(url, dest, **kw):
+        dest.write_bytes(b"0123456789")
+        return {"path": str(dest), "bytes": 10, "checksum_verified": False, "resumed": False,
+                "attempts": 1}
+
+    monkeypatch.setattr(m1_tasks, "search_s2", lambda *a, **k: [S2_ITEM])
+    monkeypatch.setattr(m1_tasks, "read_s2_window",
+                        lambda items, bbox, progress=None, **k: _s2_stack())
+    monkeypatch.setattr(m1_tasks, "search_emit", lambda *a, **k: [EMIT_GRANULE])
+    monkeypatch.setattr(m1_tasks, "download_file", fake_download)
+    monkeypatch.setattr(m1_tasks, "read_emit_l3", lambda path, bbox: _emit_stack())
+
+
+def test_sites_include_both_basins(client):
+    sites = {s["id"]: s for s in client.get("/api/data/sites").json()}
+    assert {"khouribga", "khouribga-center", "benguerir"} <= sites.keys()
+    assert sites["benguerir"]["basin"].startswith("Gantour")
+
+
+def test_search_validation_and_catalogue_outage(client, monkeypatch):
+    bad = client.post("/api/data/search", json={"bbox": [1, 2, 0, 3], "date_from": "2023-01-01",
+                                                "date_to": "2023-02-01"})
+    assert bad.status_code == 422
+    import requests
+
+    from app.services import catalog
+
+    def down(*a, **k):
+        raise requests.ConnectionError("boom")
+
+    monkeypatch.setattr(catalog, "search_s2", down)
+    r = client.post("/api/data/search", json={"bbox": BBOX, "date_from": "2023-11-01",
+                                              "date_to": "2023-11-30", "sensors": ["SENTINEL2"]})
+    assert r.status_code == 502 and "indisponible" in r.json()["detail"]
+
+
+def test_emit_refused_without_credentials_but_s2_allowed(client, monkeypatch, fake_network):
+    from app.services import catalog
+
+    monkeypatch.setattr(catalog, "earthdata_status", lambda: "missing")
+    r = client.post("/api/data/acquire", json={"label": "benguerir-test", "bbox": BBOX,
+                                               "emit_id": EMIT_GRANULE.id, "s2_ids": []})
+    assert r.status_code == 422 and "WEBSIG_EARTHDATA_TOKEN" in r.json()["detail"]
+    assert client.get("/api/data/credentials/status").json() == {"earthdata": "missing"}
+
+
+def test_acquire_prepares_both_scenes_then_library_tiles_delete(client, monkeypatch, fake_network):
+    from app.services import catalog
+    from app.worker.tasks import m1_tasks
+
+    monkeypatch.setattr(catalog, "earthdata_status", lambda: "token")
+    monkeypatch.setattr(m1_tasks, "earthdata_status", lambda: "token")
+    too_big = client.post("/api/data/acquire", json={"label": "x1", "bbox": [-9, 31, -7, 33],
+                                                     "s2_ids": [S2_ITEM.id]})
+    assert too_big.status_code == 422
+    r = client.post("/api/data/acquire", json={"label": "benguerir-test", "bbox": BBOX,
+                                               "emit_id": EMIT_GRANULE.id, "s2_ids": [S2_ITEM.id]})
+    assert r.status_code == 202, r.text
+    st = client.get(f"/api/processing/jobs/{r.json()['job_id']}").json()
+    assert st["state"] == "succeeded", st
+    scenes = st["result"]["scenes"]
+    assert scenes == ["s2a_20231127T112210_benguerir-test", "emit_20231127T140054_benguerir-test"]
+
+    listed = {s["scene_id"]: s for s in client.get("/api/data/scenes").json()}
+    assert set(scenes) <= listed.keys()
+    assert listed[scenes[0]]["kind"] == "msi" and listed[scenes[1]]["sensor"] == "EMIT"
+    info = client.get(f"/api/data/scenes/{scenes[0]}/info").json()
+    assert info["count"] == 10 and len(info["bounds_wgs84"]) == 4
+    tile = client.get(f"/api/data/scenes/{scenes[0]}/tiles/10/489/412.png",
+                      params={"bands": "3,2,1"})
+    assert tile.status_code == 200 and tile.headers["content-type"] == "image/png"
+    assert client.get(f"/api/data/scenes/{scenes[0]}/tiles/10/1/1.png",
+                      params={"bands": "99"}).status_code == 422
+    assert client.delete(f"/api/data/scenes/{scenes[0]}").status_code == 204
+    assert client.get(f"/api/data/scenes/{scenes[0]}/info").status_code == 404
+    assert client.delete("/api/data/scenes/..").status_code in (404, 405)
+
+
+def test_prepared_scene_has_overviews_and_light_preview(client, monkeypatch, fake_network,
+                                                        data_dir):
+    import rasterio
+
+    from app.services import catalog
+    from app.worker.tasks import m1_tasks
+
+    monkeypatch.setattr(catalog, "earthdata_status", lambda: "token")
+    monkeypatch.setattr(m1_tasks, "earthdata_status", lambda: "token")
+    r = client.post("/api/data/acquire", json={"label": "preview-test", "bbox": BBOX,
+                                               "s2_ids": [S2_ITEM.id]})
+    scene = client.get(f"/api/processing/jobs/{r.json()['job_id']}").json()["result"]["scenes"][0]
+    folder = data_dir / "interim" / scene
+    with rasterio.open(folder / "reflectance.tif") as src:
+        assert src.overviews(1)                                   # fast low-zoom reads
+    with rasterio.open(folder / "preview.tif") as prev:
+        assert prev.count == 3 and prev.dtypes[0] == "uint8"
+        assert prev.tags()["source_bands"] == "3,2,1"            # B04, B03, B02
+    ok = client.get(f"/api/data/scenes/{scene}/tiles/10/489/412.png", params={"bands": "3,2,1"})
+    assert ok.status_code == 200

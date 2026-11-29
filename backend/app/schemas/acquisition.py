@@ -1,0 +1,66 @@
+"""PFE 1 (Modules 1–2) contract: catalogue search, recommended pairs, acquisition request."""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+MAX_SIDE_KM = 80.0          # keeps a single acquisition within one EMIT swath and a few S2 tiles
+
+
+class SearchRequest(BaseModel):
+    bbox: tuple[float, float, float, float] = Field(..., description="[O, S, E, N] en degrés")
+    date_from: date
+    date_to: date
+    max_cloud: float = Field(20, ge=0, le=100)
+    sensors: list[Literal["EMIT", "SENTINEL2"]] = Field(
+        default_factory=lambda: ["EMIT", "SENTINEL2"])
+    max_pair_gap_days: float = Field(3, ge=0, le=30)
+
+    @field_validator("bbox")
+    @classmethod
+    def _bbox(cls, v):
+        w, s, e, n = v
+        if not (-180 <= w < e <= 180 and -90 <= s < n <= 90):
+            raise ValueError("Emprise invalide : il faut ouest < est et sud < nord (degrés)")
+        return v
+
+    @model_validator(mode="after")
+    def _dates(self) -> SearchRequest:
+        if self.date_to < self.date_from:
+            raise ValueError("La date de fin précède la date de début")
+        if (self.date_to - self.date_from).days > 3 * 366:
+            raise ValueError("Période limitée à 3 ans par recherche")
+        return self
+
+
+class AcquireRequest(BaseModel):
+    label: str = Field(..., pattern=r"^[a-z0-9][a-z0-9\-]{1,40}$",
+                       description="Identifiant court, ex. benguerir-center")
+    bbox: tuple[float, float, float, float]
+    emit_id: str | None = Field(None, pattern=r"^EMIT_[A-Za-z0-9_]+$")
+    s2_ids: list[str] = Field(default_factory=list, max_length=8)
+
+    @field_validator("bbox")
+    @classmethod
+    def _bbox(cls, v):
+        w, s, e, n = v
+        if not (-180 <= w < e <= 180 and -90 <= s < n <= 90):
+            raise ValueError("Emprise invalide")
+        lat = abs((s + n) / 2)
+        import math
+
+        width_km = (e - w) * 111.32 * math.cos(math.radians(lat))
+        height_km = (n - s) * 110.57
+        if max(width_km, height_km) > MAX_SIDE_KM:
+            raise ValueError(f"Emprise trop grande ({width_km:.0f} × {height_km:.0f} km) : "
+                             f"{MAX_SIDE_KM:.0f} km de côté au maximum")
+        return v
+
+    @model_validator(mode="after")
+    def _something(self) -> AcquireRequest:
+        if not self.emit_id and not self.s2_ids:
+            raise ValueError("Choisissez au moins une scène EMIT ou Sentinel-2")
+        return self

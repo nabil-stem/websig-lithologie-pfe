@@ -28,7 +28,7 @@ def _report(path: Path, stack: RasterStack) -> None:
 
 
 def main() -> None:
-    sites_path = Path(__file__).resolve().parents[2] / "data" / "aoi" / "sites.json"
+    sites_path = Path(__file__).resolve().parents[1] / "app" / "resources" / "sites.json"
     sites = json.loads(sites_path.read_text(encoding="utf-8"))
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--site", choices=sorted(sites), required=True)

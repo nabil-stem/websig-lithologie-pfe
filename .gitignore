@@ -1,0 +1,35 @@
+# Data: never versioned (rasters, NetCDF, job outputs)
+data/raw/*
+data/interim/*
+data/processed/*
+data/jobs/*
+!data/**/.gitkeep
+*.tif
+*.tiff
+*.nc
+*.h5
+*.jp2
+*.SAFE/
+
+# Secrets
+.env
+*.netrc
+copernicus.txt
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+test-results/
+playwright-report/
+
+# Agents / editors
+docs/tickets/*.codex-last-message.md
+.vscode/
+.idea/

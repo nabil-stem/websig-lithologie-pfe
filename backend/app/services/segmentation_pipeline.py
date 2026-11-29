@@ -43,6 +43,7 @@ class PipelineResult:
     band_mask: np.ndarray | None
     mean_sam: dict[str, float | None] = field(default_factory=dict)
     ndvi_sensitivity: dict = field(default_factory=dict)
+    valid: np.ndarray | None = None          # finite cube pixels (False = nodata)
 
 
 def _seed_bounds(points: Sequence, crs: str, margin_m: float):
@@ -223,5 +224,5 @@ def run_pipeline(
         labels=labels, names=names, win=win, used_px=used_px, given=given, rejected=rejected,
         warnings=warnings, counts=counts, absorption=absorption, threshold_label=threshold_label,
         ndvi_excluded=ndvi_excluded, nodata_px=int((~finite).sum()), band_mask=band_mask,
-        ndvi_sensitivity=ndvi_sensitivity,
+        ndvi_sensitivity=ndvi_sensitivity, valid=finite,
         mean_sam=mean_sam)

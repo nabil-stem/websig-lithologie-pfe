@@ -57,7 +57,26 @@ Les trois derniers pixels sont superposés pour comparaison.
 > Les polygones sont **« compatibles » avec les graines**. Ce n'est pas une carte géologique validée :
 > à confronter aux sondages et aux levés de terrain avant tout usage minier.
 
-## 6. Rédiger le rapport géologique
+## 6. Vérifier la carte sur le terrain
+Sous le résultat, bloc **« Validation de terrain »** (bonnes pratiques d'Olofsson et al., 2014) :
+1. Régler le plan : points par classe (10 par défaut), distance minimale entre points et aux graines
+   (120 m, soit deux pixels EMIT natifs), distance aux limites de classe (30 m, au-delà de
+   l'incertitude de recalage). « Non classé » est aussi échantillonné pour mesurer les omissions ;
+   les zones sans donnée (hors polygone d'emprise, trous EMIT) ne le sont jamais.
+2. **Préparer le plan** : les points s'affichent sur la carte (cercles blancs, identifiant `V-001`…).
+   Télécharger la **fiche de terrain CSV** (coordonnées WGS 84 et Lambert Nord Maroc) et/ou le
+   **GPX** pour le GPS. La graine aléatoire rend le plan reproductible.
+3. Sur le terrain, remplir la colonne `classe_observee` (les autres sont facultatives). Un point non
+   visité se laisse vide : il est compté à part, pas comme une erreur.
+4. **Importer la fiche remplie** : matrice d'erreur (lignes = carte, colonnes = terrain), précision
+   globale, précisions utilisateur/producteur et surfaces estimées, pondérées par les surfaces
+   cartographiées, avec intervalles de confiance à 95 %. Objectif : précision globale ≥ 0,85
+   (ADR-003). Le résultat est repris dans la section 7 du rapport géologique.
+
+> Une précision n'a de sens qu'avec des points tirés **au hasard** dans le plan : n'y ajoutez pas
+> d'affleurements choisis à la main (ils iraient dans les graines, pas dans la validation).
+
+## 7. Rédiger le rapport géologique
 Sous le résultat de propagation, bloc **« Rapport géologique »** :
 1. Renseigner le titre, l'auteur et l'organisme (retenus pour les rapports suivants).
 2. Écrire l'**interprétation** : observations de terrain, faciès reconnus, comparaison avec la carte

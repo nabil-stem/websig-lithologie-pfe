@@ -1,5 +1,6 @@
-import { annotationApi, type SegmentationReport } from "../../api/client";
+import { annotationApi, type SegmentationReport, type ValidationPlan } from "../../api/client";
 import { formatNumber as n, readableDetail } from "./annotationUtils";
+import { FieldValidation } from "./FieldValidation";
 import { GeologistReport } from "./GeologistReport";
 
 const DOWNLOADS: [keyof SegmentationReport["files"], string][] = [
@@ -7,8 +8,9 @@ const DOWNLOADS: [keyof SegmentationReport["files"], string][] = [
   ["mask", "Masque GeoTIFF"], ["seeds", "Graines (CSV)"], ["report", "Rapport JSON"],
 ];
 
-export function SegmentationResult({ report, opacity, onOpacity }: {
+export function SegmentationResult({ report, opacity, onOpacity, onValidationPlan }: {
   report: SegmentationReport; opacity: number; onOpacity: (opacity: number) => void;
+  onValidationPlan: (plan: ValidationPlan | null) => void;
 }) {
   const totals = report.classes.reduce((sum, c) => ({ used: sum.used + c.seeds_used, given: sum.given + c.seeds_given,
     propagated: sum.propagated + c.propagated_px, absorption: sum.absorption + c.after_absorption_px,
@@ -67,6 +69,7 @@ export function SegmentationResult({ report, opacity, onOpacity }: {
       <ul className="files">{DOWNLOADS.map(([key, label]) => <li key={key}>
         <a href={annotationApi.fileUrl(report.job_id, report.files[key])} download>{label}</a>
       </li>)}</ul>
+      <FieldValidation segmentationJobId={report.job_id} onPlan={onValidationPlan} />
       <GeologistReport segmentationJobId={report.job_id} />
     </section>
   );

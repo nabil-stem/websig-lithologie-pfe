@@ -1,6 +1,6 @@
 import type { Map as MlMap } from "maplibre-gl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { annotationApi, api, isFinal, type JobStatus, type Seed, type SegmentationGeoJson, type SegmentationPresets, type SegmentationReport } from "../../api/client";
+import { annotationApi, api, isFinal, type JobStatus, type Seed, type SegmentationGeoJson, type SegmentationPresets, type SegmentationReport, type ValidationPlan } from "../../api/client";
 import type { MapClick } from "../../map/MapCanvas";
 import { JobProgress } from "../processing/JobProgress";
 import { SpectralInspector } from "../processing/SpectralInspector";
@@ -12,6 +12,7 @@ import { SeedTable } from "./SeedTable";
 import { DEFAULT_PARAMS, SegmentationForm } from "./SegmentationForm";
 import { useSegmentationLayer } from "./SegmentationLayer";
 import { SegmentationResult } from "./SegmentationResult";
+import { useValidationPlanLayer } from "./FieldValidation";
 import { useSeeds } from "./useSeeds";
 
 const NO_LITHOLOGIES: SegmentationPresets["lithologies"] = [];
@@ -68,6 +69,7 @@ export function AnnotationPanel({ map, lastClick, cubeJobId, active }: {
   const [report, setReport] = useState<SegmentationReport | null>(null);
   const [geojson, setGeojson] = useState<SegmentationGeoJson | null>(null);
   const [opacity, setOpacity] = useState(0.45);
+  const [validationPlan, setValidationPlan] = useState<ValidationPlan | null>(null);
   const counts = useMemo(() => {
     const result = new Map<string, number>();
     for (const seed of seeds) result.set(seed.class_name, (result.get(seed.class_name) ?? 0) + 1);
@@ -106,6 +108,7 @@ export function AnnotationPanel({ map, lastClick, cubeJobId, active }: {
   const matchingReport = report?.cube_job_id === cubeJobId ? report : null;
   useSeedLayer(map, seeds, lithologies, active && mode === "seed");
   useSegmentationLayer(map, matchingReport ? geojson : null, matchingReport, opacity, active && mode === "inspect");
+  useValidationPlanLayer(map, matchingReport ? validationPlan : null);
 
   const completed = jobStatus?.job_id === jobId && jobStatus.state === "succeeded";
   useEffect(() => {
@@ -206,7 +209,7 @@ export function AnnotationPanel({ map, lastClick, cubeJobId, active }: {
       {resultError && <div role="alert" className="annotation-warning"><p>{resultError}</p>
         <button type="button" className="btn btn--ghost" onClick={() => setResultAttempt((v) => v + 1)}>Recharger le résultat</button>
       </div>}
-      {matchingReport && <SegmentationResult report={matchingReport} opacity={opacity} onOpacity={setOpacity} />}
+      {matchingReport && <SegmentationResult report={matchingReport} opacity={opacity} onOpacity={setOpacity} onValidationPlan={setValidationPlan} />}
     </section>
   );
 }

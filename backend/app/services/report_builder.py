@@ -25,6 +25,7 @@ from rasterio.windows import from_bounds
 
 from app.services.jobs import job_dir
 from geocore.io.cube import read_cube_window
+from geocore.m4_segmentation.field_validation import norm
 from geocore.m4_segmentation.spectral_features import FEATURES, band_depth
 from geocore.reporting import figures as F
 from geocore.reporting.document import FigureRef, ReportContext, build_html, window_area_ha
@@ -178,6 +179,10 @@ def _workflow(seg: dict, reg: dict | None) -> list:
     return rows
 
 
+def _same(mapped: str, observed: str) -> bool:
+    return norm(mapped) == norm(observed)
+
+
 def _csv_bytes(df: pd.DataFrame) -> bytes:
     """French Excel friendly: « ; » separator, decimal comma, UTF-8 BOM."""
     return df.to_csv(sep=";", decimal=",", index=False).encode("utf-8-sig")
@@ -211,6 +216,18 @@ def build_report(seg_job_id: str, *, title: str, author: str = "", organisation:
         x, y = to_crs.transform(lon, lat)
         seeds.append((x, y, feat["properties"]["class_name"], bool(feat["properties"]["used"])))
 
+    validation = _read_json(seg_dir / "validation_terrain.json")
+    checks = []
+    if validation:
+        to_map = Transformer.from_crs("EPSG:4326", crs, always_xy=True)
+        for o in validation.get("observations", []):
+            x, y = to_map.transform(o["lon"], o["lat"])
+            col, row = int((x - c) // a), int((y - f) // e)
+            if 0 <= row < labels.shape[0] and 0 <= col < labels.shape[1]:
+                code = int(labels[row, col])
+                mapped = names[code - 1] if code else "Non classé"
+                checks.append((x, y, _same(mapped, o["observed"])))
+
     progress(0.15, "spectres", "Spectres moyens et profondeurs de bande par classe")
     wl, stats, depths = np.array([]), {}, {}
     if meta and (cube_dir / "fused_cube.tif").is_file():
@@ -243,7 +260,7 @@ def build_report(seg_job_id: str, *, title: str, author: str = "", organisation:
                  F.map_figure(labels, extent, names, colors,
                               background=_background(cube_dir / "preview_rgb.tif", extent, crs),
                               areas_ha={c["name"]: c["final_area_ha"] for c in seg["classes"]},
-                              seeds=seeds, crs_label=crs_label)))
+                              seeds=seeds, crs_label=crs_label, checks=checks)))
     figs.append(("surfaces", "Surfaces et effet des contraintes",
                  "a) surface finale par classe et part de la zone traitée ; b) surface après "
                  "chaque étape (propagation SAM, validation des creux SWIR, nettoyage).",
@@ -260,6 +277,16 @@ def build_report(seg_job_id: str, *, title: str, author: str = "", organisation:
                      "Médiane par classe, barre d'erreur = écart absolu médian. Valeur proche "
                      "de 0 : pas d'absorption à cette longueur d'onde.",
                      F.band_depth_figure(depths, colors, keys)))
+    if validation:
+        figs.append(("validation", "Précisions mesurées sur le terrain",
+                     "Barres pleines : précision utilisateur (IC 95 % de Wilson) ; hachurées : "
+                     "précision producteur pondérée ; trait plein : précision globale pondérée "
+                     "par les surfaces (zone grisée = IC 95 %) ; tirets : objectif.",
+                     F.accuracy_figure(validation["per_class"],
+                                       {**colors, "Non classé": "#bdbdbd"},
+                                       validation["overall_accuracy_area_weighted"],
+                                       validation.get("overall_accuracy_area_weighted_ci95"),
+                                       validation["target"])))
     sens = seg["excluded"].get("ndvi_fraction_by_threshold") or {}
     if sens:
         figs.append(("ndvi", "Sensibilité du masque de végétation",
@@ -277,6 +304,9 @@ def build_report(seg_job_id: str, *, title: str, author: str = "", organisation:
 
     progress(0.85, "document", "Assemblage du rapport")
     data_files = _data_tables(seg, wl, stats, depths, seed_feats)
+    if validation:
+        data_files["donnees/validation_terrain.csv"] = _csv_bytes(pd.DataFrame(
+            validation["observations"]))
     if reg and (cube_dir / "windows.csv").is_file():
         data_files["donnees/recalage_fenetres.csv"] = (cube_dir / "windows.csv").read_bytes()
     gis = {f"sig/{seg['files'][k]}": seg_dir / seg["files"][k]
@@ -296,6 +326,7 @@ def build_report(seg_job_id: str, *, title: str, author: str = "", organisation:
         site=_site_label(reg, seg["window"]["bounds_wgs84"]),
         bounds_wgs84=seg["window"]["bounds_wgs84"], segmentation=seg, registration=reg,
         seeds=[ft["properties"] for ft in seed_feats], depths=depths, notes=notes,
+        validation=validation,
         figures=refs, files=files,
         software=f"{software} · matplotlib {version('matplotlib')} · généré le "
                  f"{now.isoformat(timespec='seconds')}")

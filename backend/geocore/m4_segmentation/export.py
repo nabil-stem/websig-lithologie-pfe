@@ -60,6 +60,19 @@ def export_shapefile_zip(fc: dict, path) -> Path:
     return destination
 
 
+def export_valid_tif(valid, transform, crs, path) -> Path:
+    """1 = pixel with data, 0 = nodata (outside the ROI polygon, EMIT gaps). The class mask uses 0
+    for both « Non classé » and nodata, so field sampling needs this file to tell them apart."""
+    data = np.asarray(valid, dtype=bool)
+    destination = _destination(path)
+    with rasterio.open(
+        destination, "w", driver="GTiff", height=data.shape[0], width=data.shape[1],
+        count=1, dtype="uint8", crs=crs, transform=Affine(*transform), compress="deflate",
+    ) as dataset:
+        dataset.write(data.astype(np.uint8), 1)
+    return destination
+
+
 def export_mask_tif(labels, class_names, transform, crs, path) -> Path:
     data = _validated_labels(labels, class_names)
     if len(class_names) > 255:

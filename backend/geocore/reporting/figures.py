@@ -140,7 +140,7 @@ def map_figure(
     colors: dict[str, str], *, background: np.ndarray | None = None,
     areas_ha: dict[str, float] | None = None,
     seeds: Sequence[tuple[float, float, str, bool]] = (), crs_label: str = "",
-    alpha: float = 0.6,
+    alpha: float = 0.6, checks: Sequence[tuple[float, float, bool]] = (),
 ) -> Figure:
     """Classified map over the cube's natural-colour preview.
 
@@ -181,6 +181,11 @@ def map_figure(
             else:
                 ax.scatter([p[0] for p in pts], [p[1] for p in pts], marker="x", s=50,
                            c="#c00000", linewidths=1.2, zorder=3)
+        for ok, color in ((True, "#1a9850"), (False, "#d73027")):
+            pts = [p for p in checks if p[2] is ok]
+            if pts:
+                ax.scatter([p[0] for p in pts], [p[1] for p in pts], marker="o", s=34,
+                           facecolors=color, edgecolors="white", linewidths=0.8, zorder=4)
         ax.set_xlim(xmin, xmax)
         ax.set_ylim(ymin, ymax)
         ax.set_aspect("equal")
@@ -221,6 +226,11 @@ def map_figure(
             if any(not s[3] for s in seeds):
                 handles.append(Line2D([], [], marker="x", ls="", color="#c00000",
                                       label="Graine rejetée"))
+        if checks:
+            handles += [Line2D([], [], marker="o", ls="", color="#1a9850",
+                               markeredgecolor="white", label="Contrôle terrain conforme"),
+                        Line2D([], [], marker="o", ls="", color="#d73027",
+                               markeredgecolor="white", label="Contrôle terrain non conforme")]
         fig.legend(handles=handles, loc="outside lower center", ncol=min(3, len(handles)),
                    fontsize=7.5)
     return fig
@@ -465,4 +475,43 @@ def registration_figure(windows: Sequence[dict], resolution_m: float, grid_rows:
         ax2.set_ylabel("Décalage Nord (m)")
         ax2.set_title("b) Dispersion des décalages", loc="left")
         ax2.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), fontsize=7)
+    return fig
+
+
+# --------------------------------------------------------------------------------------------
+# 6. Field validation
+
+
+def accuracy_figure(per_class: dict, colors: dict[str, str], overall: float | None,
+                    overall_ci: Sequence[float] | None, target: float) -> Figure:
+    """User's accuracy (Wilson 95 % CI) and producer's accuracy per class, with the target."""
+    names = [n for n, v in per_class.items() if v["map_points"]]
+    fig = _figure(7.4, 0.5 * len(names) + 1.8)
+    with matplotlib.rc_context(STYLE):
+        ax = fig.add_subplot()
+        y = np.arange(len(names))[::-1]
+        h = 0.36
+        ua = [100 * (per_class[n]["users_accuracy"] or 0) for n in names]
+        pa = [100 * (per_class[n]["producers_accuracy"] or 0) for n in names]
+        ci = [per_class[n]["users_accuracy_ci95"] or [0, 0] for n in names]
+        err = [[max(0.0, u - 100 * c[0]) for u, c in zip(ua, ci, strict=True)],
+               [max(0.0, 100 * c[1] - u) for u, c in zip(ua, ci, strict=True)]]
+        cols = [colors.get(n, "#9a9a9a") for n in names]
+        ax.barh(y + h / 2, ua, h, color=cols, edgecolor="#555555", linewidth=0.5, xerr=err,
+                error_kw={"elinewidth": 0.8, "capsize": 2}, label="Utilisateur (± IC 95 %)")
+        ax.barh(y - h / 2, pa, h, color=cols, alpha=0.45, edgecolor="#555555", linewidth=0.5,
+                hatch="///", label="Producteur")
+        ax.axvline(100 * target, color="#c00000", ls="--", lw=1,
+                   label=f"Objectif {fr(100 * target, 0)} %")
+        if overall is not None:
+            label = f"Globale pondérée {fr(100 * overall, 1)} %"
+            if overall_ci:
+                ax.axvspan(100 * overall_ci[0], 100 * overall_ci[1], color="#4d4d4d", alpha=0.08)
+                label += f" (IC {fr(100 * overall_ci[0], 0)}–{fr(100 * overall_ci[1], 0)} %)"
+            ax.axvline(100 * overall, color="#4d4d4d", lw=1.2, label=label)
+        ax.set_yticks(y, names)
+        ax.set_xlim(0, 105)
+        ax.set_xlabel("Précision (%)")
+        ax.grid(axis="y", visible=False)
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.25), ncol=2, fontsize=7)
     return fig

@@ -72,6 +72,8 @@ outputs to `data/jobs/<job_id>/` → return a small JSON summary.
 | GET | `/api/processing/segmentation/{job_id}/export?format=geojson\|gpkg\|shp\|tif\|seeds` | 307 to the file |
 | POST | `/api/processing/segmentation/{job_id}/rapport` | `{title, author, organisation, notes}` → `202 {job_id}` (kind `report`): HTML report + `rapport_lithologique.zip` (PNG 300 dpi/SVG figures, CSV, GIS layers) |
 | GET | `/api/processing/rapports/{job_id}` | the self-contained HTML report, inline, strict CSP (no scripts) |
+| GET | `/api/processing/segmentation/{job_id}/validation-plan?per_class=&min_distance_m=&boundary_buffer_m=&include_unclassified=&seed=&format=geojson\|csv\|gpx` | stratified random field-check plan (Olofsson 2014): strata = map classes + « Non classé », nodata excluded via `segmentation_valid.tif`; CSV = field form (`;`, decimal comma, Lambert 26191) |
+| POST · GET | `/api/processing/segmentation/{job_id}/validation` | multipart filled form (`classe_observee`) → error matrix, OA/UA/PA, area-weighted estimates + 95 % CI, saved as `validation_terrain.json` (report § 7) |
 
 Errors: `4xx` with `{detail}` in French for user-facing messages. Units always explicit in field names (`_px`, `_m`, `_nm`, `_rad`).
 

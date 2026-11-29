@@ -36,6 +36,7 @@ class ReportContext:
     seeds: list[dict]
     depths: dict[str, dict[str, tuple[float, float]]]
     notes: str
+    validation: dict | None = None
     figures: dict[str, FigureRef] = field(default_factory=dict)
     files: list[tuple[str, str]] = field(default_factory=list)
     software: str = ""
@@ -114,10 +115,21 @@ def synthesis(ctx: ReportContext) -> list[str]:
         out.append(f"Végétation : {fr(100 * sens.get('0.3', 0), 2)} % de la zone au-dessus de "
                    f"NDVI 0,3 (de {fr(100 * sens.get('0.4', 0), 2)} % à "
                    f"{fr(100 * sens.get('0.2', 0), 2)} % selon le seuil 0,4–0,2).")
+    val = ctx.validation
+    if val and val.get("overall_accuracy_area_weighted") is not None:
+        ci = val.get("overall_accuracy_area_weighted_ci95") or [None, None]
+        verdict = "atteint" if val["meets_target"] else "non atteint"
+        out.append(f"Validation de terrain : {val['n_points']} points ; précision globale "
+                   f"pondérée {fr(100 * val['overall_accuracy_area_weighted'], 1)} % "
+                   f"(IC 95 % : {fr(100 * ci[0], 1)}–{fr(100 * ci[1], 1)} %) — objectif "
+                   f"{fr(100 * val['target'], 0)} % {verdict}.")
+    else:
+        out.append("Pas encore de validation de terrain : la précision thématique n'est pas "
+                   "mesurée (voir § 7).")
     rejected = len(seg["seeds_rejected"])
     used = sum(c["seeds_used"] for c in seg["classes"])
     out.append(f"{used} graine(s) utilisée(s), {rejected} rejetée(s)"
-               + (" — voir § 7." if rejected else "."))
+               + (" — voir § 8." if rejected else "."))
     return out
 
 
@@ -268,7 +280,8 @@ def build_html(ctx: ReportContext) -> str:
                       "SWIR diagnostique forte : un niveau phosphaté se reconnaît surtout par un "
                       "spectre SWIR plat et le contraste avec les carbonates (CO₃ 2330 nm) et les "
                       "argiles (Al-OH 2205 nm).</p></section>")
-    # 7. Contrôles qualité ---------------------------------------------------------------------
+    sections.append(_validation_section(ctx))
+    # 8. Contrôles qualité ---------------------------------------------------------------------
     qc = [f"<p>Exclusion NDVI &gt; {fr(seg['params']['ndvi_max'], 2)} : "
           f"{seg['excluded']['ndvi_px']:,} px ; pixels sans données HSI : "
           f"{seg['excluded']['nodata_px']:,} px.</p>".replace(",", " ")]
@@ -283,15 +296,15 @@ def build_html(ctx: ReportContext) -> str:
         "<ul>" + "".join(f"<li>{esc(x)}</li>" for x in seg["warnings"]) + "</ul>"
         if seg["warnings"] else "<p class='empty'>Aucun avertissement émis par le traitement."
         "</p>"))
-    sections.append("<section id='s7'><h2>7. Contrôles qualité</h2>" + "".join(qc) + "</section>")
-    # 8. Limites -------------------------------------------------------------------------------
+    sections.append("<section id='s8'><h2>8. Contrôles qualité</h2>" + "".join(qc) + "</section>")
+    # 9. Limites -------------------------------------------------------------------------------
     lim = list(seg["limitations"]) + (
         [f"Recalage : {x}" for x in (reg or {}).get("limitations", [])])
     lim.append("Seuils provisoires (ADR-003) en attendant la vérité terrain OCP : SAM, NDVI 0,30, "
                "unité minimale 1 ha, critère de réussite OA ≥ 0,85.")
-    sections.append("<section id='s8'><h2>8. Limites et statut</h2><ul>"
+    sections.append("<section id='s9'><h2>9. Limites et statut</h2><ul>"
                     + "".join(f"<li>{esc(x)}</li>" for x in lim) + "</ul></section>")
-    # 9. Reproductibilité --------------------------------------------------------------------
+    # 10. Reproductibilité --------------------------------------------------------------------
     params = [[f"<code>{esc(k)}</code>", f"<code>{esc(v)}</code>"]
               for k, v in seg["params"].items()]
     ids = [["Segmentation", f"<code>{esc(seg['job_id'])}</code>"],
@@ -303,7 +316,7 @@ def build_html(ctx: ReportContext) -> str:
                     f"{esc(f['crs'])}"])
     files = "".join(f"<li><code>{esc(n)}</code> — {esc(d)}</li>" for n, d in ctx.files)
     sections.append(
-        "<section id='s9' class='major'><h2>9. Reproductibilité</h2>"
+        "<section id='s10' class='major'><h2>10. Reproductibilité</h2>"
         + _table(["Élément", "Valeur"], ids, num_from=9)
         + "<h3>Paramètres de segmentation</h3>"
         + _table(["Paramètre", "Valeur"], params, num_from=9)
@@ -315,7 +328,8 @@ def build_html(ctx: ReportContext) -> str:
     toc = "".join(f"<li><a href='#s{i}'>{i}. {esc(t)}</a></li>" for i, t in enumerate(
         ["Synthèse", "Interprétation du géologue", "Données et chaîne de traitement",
          "Recalage géométrique", "Carte lithologique", "Signatures spectrales",
-         "Contrôles qualité", "Limites et statut", "Reproductibilité"], 1)
+         "Validation de terrain", "Contrôles qualité", "Limites et statut",
+         "Reproductibilité"], 1)
         if reg or i != 4)
     fig_list = "".join(f"<li><a href='#fig-{esc(f.key)}'>Figure {f.number} — {esc(f.title)}"
                        "</a></li>" for f in figs)
@@ -341,6 +355,57 @@ dans le dossier ZIP.</p>
 </nav></header>
 <main>{''.join(sections)}</main></body></html>
 """
+
+
+def _pct(v) -> str:
+    return "—" if v is None else f"{fr(100 * v, 1)} %"
+
+
+def _pct_ci(ci) -> str:
+    return "—" if not ci else f"{fr(100 * ci[0], 1)}–{fr(100 * ci[1], 1)} %"
+
+
+def _validation_section(ctx: ReportContext) -> str:
+    val = ctx.validation
+    head = "<section id='s7' class='major'><h2>7. Validation de terrain</h2>"
+    if not val:
+        return (head + "<p class='empty'>Aucune observation de terrain enregistrée. Dans l'outil : "
+                "« Validation de terrain » → télécharger le plan d'échantillonnage (CSV ou GPX), "
+                "relever la lithologie observée à chaque point, puis importer la fiche remplie. "
+                "Les points sont tirés au hasard dans chaque classe, à distance des limites "
+                "(incertitude de position) et des graines (indépendance), selon Olofsson et al. "
+                "(2014).</p></section>")
+    fields = val["field_classes"]
+    rows = [[f"<strong>{esc(m)}</strong>"] + [str(val["matrix"][m].get(r, 0)) for r in fields]
+            + [str(sum(val["matrix"][m].values()))] for m in val["map_classes"]
+            if sum(val["matrix"][m].values())]
+    matrix = _table(["Carte ↓ / terrain →"] + [esc(f) for f in fields] + ["Total"], rows,
+                    caption="Matrice d'erreur en nombre de points : lignes = classe "
+                            "cartographiée, colonnes = lithologie observée sur le terrain.")
+    acc = [[esc(n), str(v["map_points"]), _pct(v["users_accuracy"]),
+            _pct_ci(v["users_accuracy_ci95"]), _pct(v["producers_accuracy"]),
+            fr(v["mapped_area_ha"], 1),
+            "—" if v["estimated_area_ha"] is None else
+            f"{fr(v['estimated_area_ha'], 1)} ± {fr(v['estimated_area_ci95_ha'], 1)}"]
+           for n, v in val["per_class"].items() if v["map_points"] or v["field_points"]]
+    accuracy = _table(["Classe", "Points", "Précision utilisateur", "IC 95 %",
+                       "Précision producteur", "Surface cartographiée (ha)",
+                       "Surface estimée (ha, ± IC 95 %)"], acc,
+                      caption="Précision utilisateur = 1 − erreur de commission ; précision "
+                              "producteur = 1 − erreur d'omission (pondérée par les surfaces).")
+    ci = val.get("overall_accuracy_area_weighted_ci95")
+    verdict = ("<strong>atteint</strong>" if val["meets_target"]
+               else "<strong>non atteint</strong>")
+    summary = (f"<p>{val['n_points']} points observés ({val.get('unvisited_points', 0)} non "
+               f"visités), fiche « {esc(val.get('source_file', ''))} ». Précision globale "
+               f"pondérée par les surfaces : <strong>{_pct(val['overall_accuracy_area_weighted'])}"
+               f"</strong> (IC 95 % : {_pct_ci(ci)}) ; non pondérée : "
+               f"{_pct(val['overall_accuracy'])}. Objectif provisoire "
+               f"{fr(100 * val['target'], 0)} % (ADR-003) : {verdict}.</p>")
+    warn = ("<ul>" + "".join(f"<li>{esc(w)}</li>" for w in val["warnings"]) + "</ul>"
+            if val.get("warnings") else "")
+    return (head + summary + matrix + accuracy + _figure(ctx, "validation") + warn
+            + f"<p class='small'>{esc(val.get('method', ''))}</p></section>")
 
 
 def seg_color(seg: dict, name: str) -> str:

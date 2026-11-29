@@ -321,3 +321,47 @@ def test_geologist_report_html_and_dossier(client, cube_job):
     assert client.post("/api/processing/segmentation/" + "0" * 32 + "/rapport",
                        json={}).status_code == 404
     assert client.get("/api/processing/rapports/" + "0" * 32).status_code == 404
+
+
+def test_field_validation_plan_assessment_and_report(client, cube_job):
+    """Plan (GeoJSON/CSV/GPX) → filled field form → error matrix → report section 7."""
+    job, _, _ = _run(client, cube_job, {"min_area_ha": 0.1})
+    base = f"/api/processing/segmentation/{job}"
+    assert client.get(f"{base}/validation").status_code == 404
+    plan = client.get(f"{base}/validation-plan",
+                      params={"per_class": 5, "min_distance_m": 60}).json()
+    strata = {s["name"]: s["points"] for s in plan["strata"]}
+    assert all(strata[name] == 5 for name in BLOCKS) and plan["features"]
+    assert not any("antérieure" in w for w in plan["warnings"])   # valid-data mask was written
+    gpx = client.get(f"{base}/validation-plan", params={"per_class": 5, "min_distance_m": 60,
+                                                         "format": "gpx"})
+    assert gpx.status_code == 200 and gpx.text.count("<wpt ") == len(plan["features"])
+    form = client.get(f"{base}/validation-plan",
+                      params={"per_class": 5, "min_distance_m": 60, "format": "csv"})
+    assert "attachment" in form.headers["content-disposition"]
+    lines = form.content.decode("utf-8-sig").splitlines()
+    filled, changed = [lines[0]], False
+    for line in lines[1:]:
+        cells = line.split(";")
+        cells[6] = cells[1]
+        if cells[1] == "Phosphate" and not changed:   # one commission error
+            cells[6], changed = "Marne / argile", True
+        filled.append(";".join(cells))
+    r = client.post(f"{base}/validation",
+                    files={"file": ("terrain.csv", "\n".join(filled).encode("utf-8"), "text/csv")})
+    assert r.status_code == 200, r.text
+    val = r.json()
+    n = len(lines) - 1
+    assert val["n_points"] == n
+    assert val["overall_accuracy"] == pytest.approx((n - 1) / n)
+    assert val["matrix"]["Phosphate"]["Marne / argile"] == 1
+    assert client.get(f"{base}/validation").json()["n_points"] == n
+    bad = client.post(f"{base}/validation", files={"file": ("x.csv", b"a;b\n1;2\n", "text/csv")})
+    assert bad.status_code == 422 and "classe_observee" in bad.text
+
+    rid = client.post(f"{base}/rapport", json={}).json()["job_id"]
+    st = client.get(f"/api/processing/jobs/{rid}").json()
+    assert st["state"] == "succeeded", st
+    assert "validation" in [f["key"] for f in st["result"]["figures"]]
+    html = client.get(f"/api/processing/rapports/{rid}").text
+    assert "7. Validation de terrain" in html and "Matrice d&#x27;erreur" in html

@@ -24,13 +24,15 @@ from geocore.m4_segmentation.export import (
     export_gpkg,
     export_mask_tif,
     export_shapefile_zip,
+    export_valid_tif,
 )
 from geocore.m4_segmentation.seeds import Seed
 from geocore.m4_segmentation.vectorize import labels_to_geojson
 
 FILES = {"geojson": "segmentation.geojson", "gpkg": "segmentation.gpkg",
          "shp": "segmentation_shp.zip", "mask": "segmentation_mask.tif",
-         "seeds": "graines.geojson", "report": "segmentation_report.json"}
+         "seeds": "graines.geojson", "report": "segmentation_report.json",
+         "valid": "segmentation_valid.tif"}
 _FALLBACK = ["#e06666", "#f6b26b", "#76a5af", "#8e7cc3", "#c27c0e", "#45818e", "#a64d79"]
 
 
@@ -74,6 +76,8 @@ def segmentation_task(self, cube_job_id: str, seeds: list[dict], params: dict) -
     export_shapefile_zip(fc, out / FILES["shp"])
     export_mask_tif(labels, names, win.transform, win.crs, out / FILES["mask"])
     _write_seeds(out / FILES["seeds"], seed_objs, used_px, rejected, win)
+    if res.valid is not None:
+        export_valid_tif(res.valid, win.transform, win.crs, out / FILES["valid"])
 
     pixel_ha = win.resolution_m ** 2 / 10_000
     classes = []

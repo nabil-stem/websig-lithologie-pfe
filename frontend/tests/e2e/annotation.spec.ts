@@ -57,6 +57,25 @@ test("Les forages guident la propagation et le clic affiche le spectre", async (
   await results.scrollIntoViewIfNeeded();
   await saveFigure(page, testInfo, "annotation-resultat.png");
 
+  // Validation de terrain : plan stratifié → fiche remplie → précision mesurée.
+  const validation = page.getByRole("region", { name: "Validation de terrain", exact: true });
+  await validation.getByLabel("Points par classe").fill("5");
+  await validation.getByRole("button", { name: /Préparer le plan/ }).click();
+  await expect(validation.getByText(/^\d+ points$/)).toBeVisible({ timeout: 30_000 });
+  const csvHref = await validation.getByRole("link", { name: /Fiche de terrain/ }).getAttribute("href");
+  const form = await (await page.request.get(csvHref!)).text();
+  const lines = form.replace(/^﻿/, "").trim().split(/\r?\n/);
+  const filled = [lines[0], ...lines.slice(1).map((line) => {
+    const cells = line.split(";");
+    cells[6] = cells[1]; // observed = mapped (field check simulated)
+    return cells.join(";");
+  })].join("\n");
+  await validation.getByLabel(/Importer la fiche remplie/).setInputFiles({
+    name: "terrain.csv", mimeType: "text/csv", buffer: Buffer.from(filled, "utf-8") });
+  await expect(validation.getByText(/Précision globale pondérée : 100,0 %/)).toBeVisible({ timeout: 30_000 });
+  await validation.scrollIntoViewIfNeeded();
+  await saveFigure(page, testInfo, "validation-terrain.png");
+
   // Rapport géologique : texte du géologue → HTML imprimable + dossier ZIP.
   const reportPanel = page.getByRole("region", { name: "Rapport géologique", exact: true });
   await reportPanel.getByLabel("Interprétation du géologue").fill(
@@ -72,6 +91,7 @@ test("Les forages guident la propagation et le clic affiche le spectre", async (
   const reportHtml = await reportPage.text();
   expect(reportHtml).toContain("Test E2E &lt;b&gt;échappé&lt;/b&gt;.");
   expect(reportHtml).toContain("Figure 1");
+  expect(reportHtml).toContain("7. Validation de terrain");
   await expect(reportPanel.getByRole("link", { name: /Dossier complet ZIP/ })).toBeVisible();
   await reportPanel.scrollIntoViewIfNeeded();
   await saveFigure(page, testInfo, "rapport-geologue-panneau.png");

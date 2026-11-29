@@ -237,7 +237,53 @@ export const annotationApi = {
   startReport: (segmentationJobId: string, body: ReportRequest) =>
     request<JobAccepted>(`/api/processing/segmentation/${encodeURIComponent(segmentationJobId)}/rapport`, json(body)),
   reportUrl: (reportJobId: string) => `/api/processing/rapports/${encodeURIComponent(reportJobId)}`,
+  validationPlanUrl: (id: string, design: ValidationDesign, format: "geojson" | "csv" | "gpx") => {
+    const q = new URLSearchParams({
+      per_class: String(design.per_class), min_distance_m: String(design.min_distance_m),
+      boundary_buffer_m: String(design.boundary_buffer_m), include_unclassified: String(design.include_unclassified),
+      seed: String(design.seed), format,
+    });
+    return `/api/processing/segmentation/${encodeURIComponent(id)}/validation-plan?${q}`;
+  },
+  validationPlan: (id: string, design: ValidationDesign) =>
+    request<ValidationPlan>(annotationApi.validationPlanUrl(id, design, "geojson")),
+  uploadValidation: (id: string, file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return request<ValidationResult>(`/api/processing/segmentation/${encodeURIComponent(id)}/validation`, { method: "POST", body });
+  },
+  validation: (id: string) =>
+    request<ValidationResult>(`/api/processing/segmentation/${encodeURIComponent(id)}/validation`),
 };
+
+/** Validation de terrain (Olofsson et al. 2014) : plan d'échantillonnage stratifié et précisions. */
+export interface ValidationDesign {
+  per_class: number; min_distance_m: number; boundary_buffer_m: number; include_unclassified: boolean; seed: number;
+}
+
+export type ValidationPlan = import("geojson").FeatureCollection<import("geojson").Point,
+  { id: string; stratum: string; x_lambert: number; y_lambert: number }> & {
+  strata: { name: string; area_px: number; area_ha: number; points: number }[];
+  warnings: string[];
+  design: ValidationDesign & { resolution_m: number };
+};
+
+export interface ValidationClass {
+  map_points: number; field_points: number;
+  users_accuracy: number | null; users_accuracy_ci95: [number, number] | null;
+  producers_accuracy: number | null;
+  mapped_area_ha: number; estimated_area_ha: number | null; estimated_area_ci95_ha: number | null;
+}
+
+export interface ValidationResult {
+  n_points: number; unvisited_points: number; source_file: string; assessed_at: string;
+  matrix: Record<string, Record<string, number>>; map_classes: string[]; field_classes: string[];
+  overall_accuracy: number | null; overall_accuracy_ci95: [number, number] | null;
+  overall_accuracy_area_weighted: number | null; overall_accuracy_area_weighted_ci95: [number, number] | null;
+  per_class: Record<string, ValidationClass>;
+  target: number; meets_target: boolean | null;
+  warnings: string[]; line_errors: { line: number; message: string }[];
+}
 
 /** Rapport géologique (HTML imprimable + dossier ZIP) généré depuis une segmentation. */
 export interface ReportRequest { title: string; author: string; organisation: string; notes: string }

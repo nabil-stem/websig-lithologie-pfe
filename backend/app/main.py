@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.data import scenes
-from app.api.processing import coregistration, spectrum
+from app.api.processing import coregistration, segmentation, spectrum
 from app.api.processing import jobs as processing_jobs
 from app.core.config import get_settings
 from app.worker.celery_app import celery_app
@@ -32,6 +32,7 @@ app.include_router(scenes.router)
 app.include_router(processing_jobs.router)
 app.include_router(coregistration.router)
 app.include_router(spectrum.router)
+app.include_router(segmentation.router)
 
 
 @app.get("/api/health", tags=["system"])

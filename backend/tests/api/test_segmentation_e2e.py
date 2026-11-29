@@ -1,0 +1,201 @@
+"""End-to-end M4 on a synthetic Ouled-Abdoun-like scene written as a fused cube (COG + sidecar).
+
+Layout (10 m pixels, 150 × 150, UTM 29N):
+  ┌──────────── background (bright, slope down) ─────────────┐
+  │ Phosphate block   rows 10–49, cols 10–49                  │
+  │ Dolomite block    rows 10–49, cols 90–129 (CO₃ 2320 nm)   │
+  │ Marl block        rows 90–129, cols 10–49 (Al-OH 2205 nm) │
+  │ Vegetation field  rows 90–129, cols 90–129 (NDVI ≫ 0.3)   │
+  │ Phosphate look-alike rows 65–74, cols 65–74 (disconnected)│
+  └──────────────────────────────────────────────────────────┘
+"""
+
+import json
+import uuid
+
+import numpy as np
+import pytest
+import rasterio
+from pyproj import Transformer
+from rasterio.transform import Affine
+from shapely.geometry import Point, shape
+
+X0, Y1, RES, N = 700_000.0, 3_630_000.0, 10.0, 150
+WL = np.arange(450.0, 2451.0, 20.0)       # 101 HSI bands
+BLOCKS = {
+    "Phosphate": (10, 50, 10, 50),
+    "Calcaire / dolomie": (10, 50, 90, 130),
+    "Marne / argile": (90, 130, 10, 50),
+}
+VEG = (90, 130, 90, 130)
+LOOKALIKE = (65, 75, 65, 75)
+CARB_PHOS = (10, 50, 50, 60)   # carbonate-rich phosphate bed touching the clean phosphate block
+
+
+def _dip(center, depth, width=25.0):
+    return 1 - depth * np.exp(-0.5 * ((WL - center) / width) ** 2)
+
+
+SPECTRA = {
+    "Phosphate": (0.30 + 0.12 * (WL - 450) / 2000) * _dip(2330, 0.02),
+    "Calcaire / dolomie": np.full(WL.size, 0.45) * _dip(2320, 0.25),
+    "Marne / argile": (0.25 + 0.05 * (WL - 450) / 2000) * _dip(2205, 0.18) * _dip(1000, 0.05, 150),
+    "carb_phos": (0.30 + 0.12 * (WL - 450) / 2000) * _dip(2330, 0.15),
+    "background": 0.42 - 0.15 * (WL - 450) / 2000,
+    "vegetation": np.where(WL < 700, 0.05, 0.45) * _dip(1450, 0.3, 60),
+}
+
+
+def _pixel_center(row, col):
+    return X0 + (col + 0.5) * RES, Y1 - (row + 0.5) * RES
+
+
+def _lonlat(row, col):
+    return Transformer.from_crs("EPSG:32629", "EPSG:4326", always_xy=True).transform(
+        *_pixel_center(row, col))
+
+
+@pytest.fixture(scope="module")
+def cube_job(tmp_path_factory):
+    from app.core.config import get_settings
+
+    rng = np.random.default_rng(7)
+    hsi = np.empty((WL.size, N, N), "float32")
+    hsi[:] = SPECTRA["background"][:, None, None]
+    for name, (r0, r1, c0, c1) in BLOCKS.items():
+        hsi[:, r0:r1, c0:c1] = SPECTRA[name][:, None, None]
+    r0, r1, c0, c1 = LOOKALIKE
+    hsi[:, r0:r1, c0:c1] = SPECTRA["Phosphate"][:, None, None]
+    r0, r1, c0, c1 = CARB_PHOS
+    hsi[:, r0:r1, c0:c1] = SPECTRA["carb_phos"][:, None, None]
+    r0, r1, c0, c1 = VEG
+    hsi[:, r0:r1, c0:c1] = SPECTRA["vegetation"][:, None, None]
+    hsi *= rng.uniform(0.92, 1.08, size=(1, N, N)).astype("float32")      # illumination
+    hsi *= 1 + rng.normal(0, 0.003, size=hsi.shape).astype("float32")     # sensor noise
+    red, nir = hsi[np.argmin(abs(WL - 650))], hsi[np.argmin(abs(WL - 850))]
+    data = np.concatenate([red[None], nir[None], hsi])                     # B04, B08, HSI…
+
+    job_id = uuid.uuid4().hex
+    folder = get_settings().jobs_dir / job_id
+    folder.mkdir(parents=True)
+    record = {"job_id": job_id, "kind": "coregistration", "params": {},
+              "created_at": "2026-11-29T00:00:00Z"}
+    (folder / "job.json").write_text(json.dumps(record))
+    with rasterio.open(folder / "fused_cube.tif", "w", driver="GTiff", width=N, height=N,
+                       count=data.shape[0], dtype="int16", nodata=-9999, crs="EPSG:32629",
+                       transform=Affine(RES, 0, X0, 0, -RES, Y1), tiled=True,
+                       blockxsize=64, blockysize=64, interleave="pixel") as dst:
+        dst.write(np.rint(data * 10_000).astype("int16"))
+    s2 = {"source": "Sentinel-2", "fwhm_nm": None}
+    bands = [{"index": 1, "name": "B04", "wavelength_nm": 664.9, **s2},
+             {"index": 2, "name": "B08", "wavelength_nm": 832.9, **s2}]
+    bands += [{"index": i + 3, "name": f"HSI_b{i + 1:03d}", "source": "HSI",
+               "wavelength_nm": float(w), "fwhm_nm": 8.0} for i, w in enumerate(WL)]
+    (folder / "fused_cube_bands.json").write_text(json.dumps({
+        "crs": "EPSG:32629", "transform": [RES, 0, X0, 0, -RES, Y1], "width": N, "height": N,
+        "scale": 10_000, "nodata": -9999, "bands": bands}))
+    return job_id
+
+
+def _seeds():
+    seeds = []
+    for name, (r0, r1, c0, c1) in BLOCKS.items():
+        rc, cc = (r0 + r1) // 2, (c0 + c1) // 2
+        for i, (dr, dc) in enumerate([(0, 0), (-8, -8), (8, 8), (-8, 8), (8, -8)]):
+            lon, lat = _lonlat(rc + dr, cc + dc)
+            seeds.append({"lon": lon, "lat": lat, "class_name": name, "source": "click",
+                          "id": f"{name[:3]}-{i}"})
+    lon, lat = _lonlat(110, 110)   # a "phosphate" seed mistakenly placed in a vegetated field
+    seeds.append({"lon": lon, "lat": lat, "class_name": "Phosphate", "source": "click",
+                  "id": "veg"})
+    seeds.append({"lon": -5.0, "lat": 34.0, "class_name": "Phosphate", "source": "csv",
+                  "id": "far"})
+    return seeds
+
+
+def _run(client, cube_job, params):
+    r = client.post("/api/processing/segmentation",
+                    json={"cube_job_id": cube_job, "seeds": _seeds(), "params": params})
+    assert r.status_code == 202, r.text
+    job = r.json()["job_id"]
+    st = client.get(f"/api/processing/jobs/{job}").json()
+    assert st["state"] == "succeeded", st
+    report = client.get(f"/api/processing/segmentation/{job}/report").json()
+    fc = client.get(f"/api/processing/segmentation/{job}/geojson").json()
+    return job, report, fc
+
+
+def test_presets_and_csv_import_lambert(client):
+    p = client.get("/api/processing/segmentation/presets").json()
+    assert "Phosphate" in [x["name"] for x in p["lithologies"]] and "EPSG:26191" in p["csv_crs"]
+    x, y = Transformer.from_crs("EPSG:4326", "EPSG:26191", always_xy=True).transform(-6.9, 32.85)
+    csv = f"Sondage;X;Y;Faciès\nKH-1;{x:.1f};{y:.1f};Phosphate\nKH-2;bad;1;Silex\n".encode("cp1252")
+    r = client.post("/api/processing/seeds/csv", data={"crs": "EPSG:26191"},
+                    files={"file": ("forages.csv", csv, "text/csv")})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["rows_read"] == 2 and len(body["seeds"]) == 1 and body["errors"][0]["line"] == 3
+    assert abs(body["seeds"][0]["lon"] + 6.9) < 1e-5
+
+
+def test_random_walker_needs_two_classes(client, cube_job):
+    one = [s for s in _seeds() if s["class_name"] == "Phosphate"]
+    r = client.post("/api/processing/segmentation", json={
+        "cube_job_id": cube_job, "seeds": one, "params": {"method": "random_walker"}})
+    assert r.status_code == 422 and "deux classes" in r.text
+
+
+def test_region_growing_maps_each_lithology_where_the_geologist_put_seeds(client, cube_job):
+    job, report, fc = _run(client, cube_job, {"min_area_ha": 0.1})
+    classes = {c["name"]: c for c in report["classes"]}
+    block_px = 40 * 40
+    for name in BLOCKS:
+        c = classes[name]
+        assert c["seeds_used"] == 5
+        assert 0.85 * block_px <= c["final_px"] <= 1.05 * block_px, (name, c)
+        assert c["mean_sam_deg"] is not None and c["mean_sam_deg"] < 3
+    # Vegetated seed and far-away seed are rejected with a reason, not silently dropped.
+    reasons = {r["id"]: r["reason"] for r in report["seeds_rejected"]}
+    assert "végétation" in reasons["veg"] and "hors" in reasons["far"]
+    assert report["excluded"]["ndvi_px"] >= 40 * 40 * 0.9
+    # Disconnected look-alike is NOT annexed by region growing (spatial constraint).
+    lon, lat = _lonlat(70, 70)
+    assert not any(shape(f["geometry"]).contains(Point(lon, lat)) for f in fc["features"])
+    # Geolocation round trip: every seed sits inside a polygon of its own class.
+    for s in _seeds()[:15]:
+        owners = {f["properties"]["class"] for f in fc["features"]
+                  if shape(f["geometry"]).contains(Point(s["lon"], s["lat"]))}
+        assert owners == {s["class_name"]}, s
+    props = fc["features"][0]["properties"]
+    assert {"class", "code", "color", "area_ha", "mean_sam_deg"} <= props.keys()
+    assert abs(classes["Phosphate"]["final_area_ha"] - 16.0) < 2.0       # 40×40 px × 100 m²
+    files = {f["name"] for f in client.get(f"/api/processing/files/{job}").json()}
+    assert {"segmentation.geojson", "segmentation.gpkg", "segmentation_shp.zip",
+            "segmentation_mask.tif", "graines.geojson", "segmentation_report.json"} <= files
+    r = client.get(f"/api/processing/segmentation/{job}/export", params={"format": "shp"},
+                   follow_redirects=False)
+    assert r.status_code == 307 and r.headers["location"].endswith("segmentation_shp.zip")
+
+
+def test_swir_validation_separates_carbonate_rich_phosphate(client, cube_job):
+    """The carbonate-rich bed is spectrally close (SAM annexes it) but has a CO₃ 2330 nm dip far
+    from the clean-phosphate seeds: the ADR-001 validation must remove it."""
+    _, loose, _ = _run(client, cube_job, {"absorption_validation": False, "min_area_ha": 0})
+    _, checked, fc = _run(client, cube_job, {"min_area_ha": 0})
+    p_loose = {c["name"]: c for c in loose["classes"]}["Phosphate"]
+    p_checked = {c["name"]: c for c in checked["classes"]}["Phosphate"]
+    bed_px = 40 * 10
+    assert p_loose["final_px"] >= 1600 + 0.8 * bed_px          # SAM alone annexes the bed
+    assert p_checked["propagated_px"] - p_checked["after_absorption_px"] >= 0.8 * bed_px
+    assert p_checked["final_px"] <= 1600 * 1.05
+    lon, lat = _lonlat(30, 55)                                  # middle of the carbonate-rich bed
+    assert not any(shape(f["geometry"]).contains(Point(lon, lat)) for f in fc["features"]
+                   if f["properties"]["class"] == "Phosphate")
+    assert checked["absorption"]["Phosphate"]["co3_2330"]["removed"] >= 0.8 * bed_px
+
+
+def test_random_walker_runs_with_several_classes(client, cube_job):
+    _, report, fc = _run(client, cube_job, {"method": "random_walker", "min_area_ha": 0.1})
+    classes = {c["name"]: c for c in report["classes"]}
+    assert all(classes[n]["final_px"] > 0.7 * 1600 for n in BLOCKS)
+    assert report["method"]["method"] == "random_walker" and fc["features"]

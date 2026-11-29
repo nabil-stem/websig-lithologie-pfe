@@ -15,7 +15,9 @@ from app.worker.tasks.m3_tasks import REPORT_NAME, coregistration_task
 
 router = APIRouter(prefix="/api/processing", tags=["processing · M3 recalage"])
 
-_MEDIA = {".tif": "image/tiff", ".json": "application/json", ".csv": "text/csv"}
+_MEDIA = {".tif": "image/tiff", ".json": "application/json", ".csv": "text/csv",
+          ".geojson": "application/geo+json", ".gpkg": "application/geopackage+sqlite3",
+          ".zip": "application/zip"}
 
 
 @router.post("/coregistration", status_code=status.HTTP_202_ACCEPTED, response_model=JobAccepted)

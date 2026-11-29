@@ -16,7 +16,7 @@ celery_app = Celery(
     "websig",
     broker=settings.broker_url,
     backend=settings.result_backend,
-    include=["app.worker.tasks.system", "app.worker.tasks.m3_tasks"],
+    include=["app.worker.tasks.system", "app.worker.tasks.m3_tasks", "app.worker.tasks.m4_tasks"],
 )
 celery_app.conf.update(
     task_track_started=True,

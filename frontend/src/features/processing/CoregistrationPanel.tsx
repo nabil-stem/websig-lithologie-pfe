@@ -9,8 +9,11 @@ import {
 import { JobProgress } from "./JobProgress";
 import { RegistrationReportView } from "./RegistrationReportView";
 import { useJob } from "./useJob";
+import { isPrimary, useKeydown } from "../../shortcuts";
 
-const DEFAULTS: CoregistrationParams = { band: "B08", fc: 0.15, window_px: 128, export_cog: true };
+const DEFAULTS: CoregistrationParams = {
+  band: "B08", fc: 0.15, window_px: 128, export_cog: true, sharpening: "hybrid", hsi_bin: 2,
+};
 
 function notify(title: string, body: string) {
   if ("Notification" in window && Notification.permission === "granted") {
@@ -66,6 +69,13 @@ export function CoregistrationPanel({ onCubeReady, initialHsi, initialMsi }: {
       notify("Recalage", "Échec du traitement");
     }
   }, [jobId, status?.state]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Ctrl+Entrée launches, with the same guard as the button (both scenes chosen, nothing running).
+  useKeydown((e) => {
+    if (!isPrimary(e) || e.key !== "Enter" || !hsiId || !msiId || running) return;
+    void start();
+    return true;
+  });
 
   const start = async () => {
     setSubmitError(null);
@@ -145,10 +155,27 @@ export function CoregistrationPanel({ onCubeReady, initialHsi, initialMsi }: {
               onChange={(e) => setParams({ ...params, export_cog: e.target.checked })} />
             Produire le tenseur fusionné (COG 10 m)
           </label>
+          <label className="field">
+            Passage de l'EMIT à 10 m
+            <select value={params.sharpening} disabled={!params.export_cog}
+              onChange={(e) => setParams({ ...params, sharpening: e.target.value as CoregistrationParams["sharpening"] })}>
+              <option value="hybrid">Hybride : détail Sentinel-2, creux SWIR conservés</option>
+              <option value="bilinear">Bilinéaire : interpolation seule</option>
+            </select>
+          </label>
+          <label className="field">
+            Bandes EMIT
+            <select value={params.hsi_bin} disabled={!params.export_cog}
+              onChange={(e) => setParams({ ...params, hsi_bin: Number(e.target.value) as 1 | 2 })}>
+              <option value={2}>Moyenne de 2 bandes voisines (≈ 15 nm, cube 2× plus léger)</option>
+              <option value={1}>Bandes natives (≈ 7,5 nm)</option>
+            </select>
+          </label>
         </div>
       </details>
 
-      <button className="btn" onClick={start} disabled={!hsiId || !msiId || running}>
+      <button className="btn" onClick={start} disabled={!hsiId || !msiId || running}
+        aria-keyshortcuts="Control+Enter" title="Ctrl+Entrée">
         {running ? "Recalage en cours…" : "Lancer le recalage"}
       </button>
       {submitError && <p className="error">{submitError}</p>}

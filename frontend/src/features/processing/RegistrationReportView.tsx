@@ -63,6 +63,18 @@ export function RegistrationReportView({ report, files, jobId }: { report: Regis
               {report.fusion.band_count} bandes ({report.fusion.msi_band_count} S2 + {report.fusion.hsi_band_count} HSI) ·{" "}
               {mb(report.fusion.size_bytes)}
             </dd>
+            {report.fusion.sharpening && (
+              <>
+                <dt>Passage à 10 m</dt>
+                <dd>
+                  {report.fusion.sharpening.method === "hybrid"
+                    ? `Hybride — ${report.fusion.sharpening.vnir_bands ?? 0} bandes VNIR affinées par régression, ${report.fusion.sharpening.swir_bands ?? 0} bandes SWIR par région (creux conservés)`
+                    : "Bilinéaire (aucun détail créé)"}
+                  {report.fusion.hsi_bin && report.fusion.hsi_bin > 1 ? ` · bandes EMIT moyennées par ${report.fusion.hsi_bin}` : ""}
+                  {report.fusion.sharpening.backend ? ` · calcul ${report.fusion.sharpening.backend}` : ""}
+                </dd>
+              </>
+            )}
           </>
         )}
       </dl>

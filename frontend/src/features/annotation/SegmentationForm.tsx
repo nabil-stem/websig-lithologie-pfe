@@ -127,7 +127,8 @@ export function SegmentationForm({ params, onChange, classCount, disabled, runni
         </fieldset>
       </details>
       {params.metric === "weighted" && <p className="muted small">La distance pondérée utilise son propre seuil ; le seuil SAM est conservé pour un prochain calcul avec SAM.</p>}
-      <button type="submit" className="btn" disabled={disabled || running}>{running ? "Propagation en cours…" : "Lancer la propagation"}</button>
+      <button type="submit" className="btn" disabled={disabled || running}
+        aria-keyshortcuts="Control+Enter" title="Ctrl+Entrée">{running ? "Propagation en cours…" : "Lancer la propagation"}</button>
     </form>
   );
 }

@@ -20,6 +20,15 @@ class CoregistrationParams(BaseModel):
     min_affine_gain: float = Field(0.20, ge=0, le=1)
     max_cloud_probability: float = Field(0.5, ge=0, le=1)
     export_cog: bool = Field(True, description="Produire le tenseur fusionné COG à 10 m")
+    sharpening: Literal["hybrid", "bilinear"] = Field(
+        "hybrid",
+        description="Passage de l'EMIT à 10 m : « hybrid » injecte le détail spatial de "
+                    "Sentinel-2 sans modifier les profondeurs de bande SWIR ; « bilinear » "
+                    "se contente d'interpoler (aucun détail créé).")
+    hsi_bin: int = Field(
+        2, ge=1, le=3,
+        description="Moyennage spectral des bandes EMIT voisines (2 : pas ≈ 15 nm, cube et durée "
+                    "de fusion divisés par deux, rapport signal/bruit × √2 ; 1 : bandes natives).")
 
 
 class CoregistrationRequest(BaseModel):

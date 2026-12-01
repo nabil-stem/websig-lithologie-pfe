@@ -64,6 +64,16 @@ export interface CoregistrationParams {
   fc: number;
   window_px: number;
   export_cog: boolean;
+  sharpening: "hybrid" | "bilinear";
+  hsi_bin: 1 | 2;
+}
+
+export interface SharpeningInfo {
+  method: "hybrid" | "bilinear";
+  backend?: string;
+  vnir_bands?: number;
+  swir_bands?: number;
+  vnir_fit_rmse?: number | null;
 }
 
 export interface JobFile {
@@ -88,7 +98,10 @@ export interface RegistrationReport {
   holdout: { fit_windows: number; holdout_windows: number; holdout_residual_m: number } | null;
   correlation_mean: { before: number; after: number };
   limitations: string[];
-  fusion: { file: string; band_count: number; msi_band_count: number; hsi_band_count: number; size_bytes: number } | null;
+  fusion: {
+    file: string; band_count: number; msi_band_count: number; hsi_band_count: number; size_bytes: number;
+    hsi_bin?: number; sharpening?: SharpeningInfo; backend?: string;
+  } | null;
   absolute_accuracy?: { indicative_m: number | null; s2_geolocation_ce95_m?: number; note: string; reference?: string };
 }
 

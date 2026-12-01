@@ -19,6 +19,7 @@ from geocore.m3_coregistration import register_grids
 from geocore.m3_coregistration.fusion import fuse_to_cog
 from geocore.m3_coregistration.grid_build import build_common_grids
 from geocore.m3_coregistration.preview import write_rgb_preview
+from geocore.m3_coregistration.sharpen import bin_spectral
 
 REPORT_NAME = "report.json"
 COG_NAME = "fused_cube.tif"
@@ -109,19 +110,27 @@ def coregistration_task(self, hsi_scene_id: str, msi_scene_id: str, params: dict
 
     fusion = None
     if params.get("export_cog", True):
+        # Registration used the native bands; the fused product may average neighbouring bands.
+        hsi_bin = int(params.get("hsi_bin", 2))
+        binned = bin_spectral(hsi.data, hsi.wavelengths_nm, hsi.good, hsi.fwhm_nm, hsi_bin)
+        hsi.data = None   # release the native cube before the fusion allocates its blocks
         fused = fuse_to_cog(
             out / COG_NAME,
             msi=msi.data, msi_transform=msi.transform, msi_crs=msi.crs,
             msi_band_names=msi.band_names, msi_wavelengths_nm=msi.wavelengths_nm,
-            hsi=hsi.data, hsi_transform=hsi.transform, hsi_crs=hsi.crs,
-            hsi_wavelengths_nm=hsi.wavelengths_nm, hsi_good=hsi.good, hsi_fwhm_nm=hsi.fwhm_nm,
+            hsi=binned.data, hsi_transform=hsi.transform, hsi_crs=hsi.crs,
+            hsi_wavelengths_nm=binned.wavelengths_nm,
+            hsi_good=np.ones(len(binned.names), dtype=bool), hsi_fwhm_nm=binned.fwhm_nm,
+            hsi_band_names=binned.names,
             model=result.model, grid60=co.grid, progress=_sub(report_progress, 0.55, 0.98),
+            sharpening=params.get("sharpening", "hybrid"),
         )
         fusion = {
             "file": fused.path.name, "bands_file": fused.bands_json_path.name,
             "band_count": fused.band_count, "msi_band_count": fused.msi_band_count,
             "hsi_band_count": fused.hsi_band_count, "width": fused.width,
             "height": fused.height, "crs": fused.crs, "size_bytes": fused.size_bytes,
+            "hsi_bin": hsi_bin, "sharpening": fused.sharpening, "backend": fused.backend,
         }
 
     report = {

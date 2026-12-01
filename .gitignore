@@ -27,6 +27,8 @@ __pycache__/
 node_modules/
 dist/
 test-results/
+test-results-demo/
+build/
 playwright-report/
 
 # Agents / editors
@@ -36,3 +38,6 @@ docs/tickets/*.codex-last-message.md
 
 # Tool debug output
 debug.log
+
+# Local meeting deliverables (video, exports)
+livrables_reunion/

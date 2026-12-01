@@ -7,6 +7,8 @@ import { CoregistrationPanel } from "./features/processing/CoregistrationPanel";
 import { JobProgress } from "./features/processing/JobProgress";
 import { useJob } from "./features/processing/useJob";
 import { MapCanvas, type MapClick } from "./map/MapCanvas";
+import { ShortcutHelp } from "./components/ShortcutHelp";
+import { digitOf, useKeydown } from "./shortcuts";
 
 type Tab = "data" | "m3" | "m4";
 
@@ -100,6 +102,17 @@ function useCubeLayer(map: MlMap | null, jobId: string | null) {
 
 export default function App() {
   const [tab, setTab] = useState<Tab>("m3");
+  const [help, setHelp] = useState(false);
+  const closeHelp = useCallback(() => setHelp(false), []);
+  // Alt+1/2/3: tabs (physical digit keys, so AZERTY works without Shift). « ? »: shortcut help.
+  useKeydown((e) => {
+    const digit = digitOf(e);
+    if (e.altKey && !e.ctrlKey && !e.metaKey && digit !== null && digit <= TABS.length) {
+      setTab(TABS[digit - 1].id);
+      return true;
+    }
+    if (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey) { setHelp(true); return true; }
+  }, !help);
   const [lastClick, setLastClick] = useState<MapClick | null>(null);
   const [cubeJobId, setCubeJobId] = useState<string | null>(() => localStorage.getItem(CUBE_KEY));
   const [map, setMap] = useState<MlMap | null>(null);
@@ -122,8 +135,13 @@ export default function App() {
         <h1>
           WebSIG Lithologie <span className="muted">· Bassins phosphatés — Ouled Abdoun (Khouribga), Gantour (Benguerir)</span>
         </h1>
-        <HealthBadge />
+        <div className="topbar__actions">
+          <button type="button" className="btn btn--ghost btn--small" aria-keyshortcuts="Shift+?"
+            onClick={() => setHelp(true)}>Raccourcis <kbd aria-hidden="true">?</kbd></button>
+          <HealthBadge />
+        </div>
       </header>
+      {help && <ShortcutHelp onClose={closeHelp} />}
       <aside className="sidebar">
         <nav className="tabs" role="tablist">
           {TABS.map((t) => (
@@ -131,6 +149,8 @@ export default function App() {
               key={t.id}
               role="tab"
               aria-selected={tab === t.id}
+              aria-keyshortcuts={`Alt+${TABS.indexOf(t) + 1}`}
+              title={`Alt+${TABS.indexOf(t) + 1}`}
               className={`tab ${tab === t.id ? "tab--active" : ""}`}
               onClick={() => setTab(t.id)}
             >

@@ -4,15 +4,20 @@ WebSIG : **http://localhost:8080** (pile Docker démarrée par `docker compose u
 
 ## 0. Choisir la zone et acquérir les images (onglet « Données »)
 1. Choisir un **site** du catalogue, ou dessiner l'emprise sur la carte : **Rectangle** (cliquer-glisser)
-   ou **Polygone** pour suivre un contour de gisement. Polygone : un clic par sommet (la carte reste
-   déplaçable en glissant), fermer en cliquant sur le premier sommet, par double-clic ou *Entrée* ;
-   *Retour arrière* retire le dernier sommet, *Échap* annule. Sur tablette, utiliser les boutons
-   « Terminer le polygone » et « Retirer le dernier sommet ». Un contour qui se recoupe est refusé.
+   ou **Polygone** pour suivre un contour de gisement (touches *R* et *P*). Polygone : un clic par
+   sommet (la carte reste déplaçable en glissant), puis fermer par **Échap**, *Entrée*, un double-clic
+   ou un clic sur le premier sommet. *Ctrl+Z* (ou *Retour arrière*) retire le dernier sommet, *Suppr*
+   annule le dessin ; avec moins de 3 sommets, *Échap* annule aussi. Sur tablette, utiliser les
+   boutons « Terminer le polygone » et « Retirer le dernier sommet ». Un contour qui se recoupe est refusé.
 2. **Rechercher** : les catalogues sont interrogés sur le rectangle englobant ; les paires EMIT ×
    Sentinel-2 du même jour sont proposées en premier.
 3. **Acquérir et préparer** : avec un polygone, le découpage est strict — les pixels hors du polygone
    deviennent « sans donnée » et ne sont jamais utilisés par le recalage, la segmentation ni la
    validation de terrain.
+
+> **Raccourcis clavier** : *?* affiche la liste ; *Alt+1/2/3* change d'onglet ; *Ctrl+Entrée* lance
+> le recalage ou la propagation ; en Annotation, *I* / *G* choisissent le mode et *1…9* la classe
+> active, *Ctrl+Z* retire la dernière graine. Inactifs pendant la saisie dans un champ.
 
 ## 1. Recaler et fusionner (onglet « Recalage »)
 1. Choisir l'image hyperspectrale (EMIT) et la référence Sentinel-2 de la même zone.
@@ -26,7 +31,10 @@ WebSIG : **http://localhost:8080** (pile Docker démarrée par `docker compose u
 4. Télécharger le **tenseur fusionné (COG)** : bandes Sentinel-2 + bandes EMIT valides, à 10 m,
    lisible directement dans QGIS. Le cube s'affiche aussi sur la carte en couleurs naturelles.
 
-> L'EMIT a une résolution native de 60 m : le passage à 10 m ne crée pas de détail.
+> L'EMIT a une résolution native de 60 m. Par défaut, le passage à 10 m est **hybride** : les contours
+> à 10 m viennent de Sentinel-2, mais les creux d'absorption SWIR restent ceux de la mesure EMIT à 60 m
+> (aucun creux n'est inventé). Les bandes EMIT voisines sont moyennées deux à deux (pas ≈ 15 nm).
+> *Paramètres avancés* : « Bilinéaire » et « Bandes natives » pour revenir au cube d'origine (ADR-004).
 
 ## 2. Inspecter les spectres (onglet « Annotation », mode « Inspecter »)
 Cliquer sur la carte affiche le spectre VNIR/SWIR du pixel (EMIT en courbe, Sentinel-2 en points).

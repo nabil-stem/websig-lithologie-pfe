@@ -5,6 +5,7 @@ import json
 import numpy as np
 import pytest
 import rasterio
+import scipy.ndimage
 from pyproj import Transformer
 from rasterio.transform import Affine, array_bounds, from_bounds, from_origin
 
@@ -186,11 +187,13 @@ def test_cog_metadata_band_order_and_progress(scene, tmp_path):
 def test_affine_block_sizes_identical_and_native_sampling_bounded(scene, tmp_path, monkeypatch):
     model = ShiftModel("affine", np.array([0.25, -0.4, 0.2]), np.array([-0.4, 0.8, -0.3]))
     sampled_shapes, evaluated = [], []
-    native_sampler = fusion.map_coordinates
+    native_sampler = scipy.ndimage.map_coordinates
     native_evaluate = model.evaluate
 
     def sample(image, coordinates, **kwargs):
-        assert any(np.shares_memory(image, band) for band in scene["hsi"])
+        # Only native HSI bands are sampled (single interpolation, no pre-resampling).
+        assert any(np.array_equal(image, np.asarray(band, "float32"), equal_nan=True)
+                   for band in scene["hsi"])
         assert kwargs["order"] == 1
         sampled_shapes.append(coordinates.shape)
         return native_sampler(image, coordinates, **kwargs)
@@ -199,7 +202,8 @@ def test_affine_block_sizes_identical_and_native_sampling_bounded(scene, tmp_pat
         evaluated.append((rows.copy(), cols.copy()))
         return native_evaluate(rows, cols)
 
-    monkeypatch.setattr(fusion, "map_coordinates", sample)
+    monkeypatch.setenv("WEBSIG_USE_GPU", "0")   # the spy targets the SciPy (CPU) sampler
+    monkeypatch.setattr(scipy.ndimage, "map_coordinates", sample)
     monkeypatch.setattr(model, "evaluate", evaluate)
     small = fuse_to_cog(tmp_path / "small.tif", **scene, model=model, rows_per_block=7)
     assert all(shape[0] == 2 and shape[1] <= 7 and shape[2] == 240 for shape in sampled_shapes)

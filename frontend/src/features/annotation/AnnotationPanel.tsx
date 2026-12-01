@@ -14,6 +14,7 @@ import { useSegmentationLayer } from "./SegmentationLayer";
 import { SegmentationResult } from "./SegmentationResult";
 import { useValidationPlanLayer } from "./FieldValidation";
 import { useSeeds } from "./useSeeds";
+import { digitOf, isPrimary, useKeydown } from "../../shortcuts";
 
 const NO_LITHOLOGIES: SegmentationPresets["lithologies"] = [];
 
@@ -153,6 +154,20 @@ export function AnnotationPanel({ map, lastClick, cubeJobId, active }: {
     catch (e) { setError(annotationError(e, "Annulation impossible. Vérifiez la connexion et réessayez.")); }
   };
   const receiveStatus = useCallback((status: JobStatus) => setJobStatus(status), []);
+  // I / G: click mode · 1–9: active class · Ctrl+Z: remove the last seed · Ctrl+Entrée: propagate.
+  useKeydown((e) => {
+    if (isPrimary(e) && e.key === "Enter") { void start(); return true; }
+    if (isPrimary(e) && !e.shiftKey && e.key.toLowerCase() === "z") {
+      if (!seeds.length) return;
+      remove(seeds.length - 1);
+      return true;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const letter = e.key.toLowerCase();
+    if (letter === "i" || letter === "g") { setMode(letter === "i" ? "inspect" : "seed"); return true; }
+    const digit = digitOf(e);
+    if (digit !== null && classes[digit - 1]) { setActiveClass(classes[digit - 1]); return true; }
+  }, active);
   const appendCsv = (newSeeds: Seed[]) => {
     append(newSeeds);
     if (newSeeds[0]) setActiveClass(newSeeds[0].class_name);
@@ -161,8 +176,8 @@ export function AnnotationPanel({ map, lastClick, cubeJobId, active }: {
   return (
     <section className="panel annotation" aria-label="Annotation lithologique">
       <div className="annotation-actions" role="group" aria-label="Mode de clic sur la carte">
-        <button type="button" className={`btn ${mode === "inspect" ? "" : "btn--ghost"}`} aria-pressed={mode === "inspect"} onClick={() => setMode("inspect")}>Inspecter</button>
-        <button type="button" className={`btn ${mode === "seed" ? "" : "btn--ghost"}`} aria-pressed={mode === "seed"} onClick={() => setMode("seed")}>Placer des graines</button>
+        <button type="button" className={`btn ${mode === "inspect" ? "" : "btn--ghost"}`} aria-pressed={mode === "inspect"} aria-keyshortcuts="I" onClick={() => setMode("inspect")}>Inspecter <kbd aria-hidden="true">I</kbd></button>
+        <button type="button" className={`btn ${mode === "seed" ? "" : "btn--ghost"}`} aria-pressed={mode === "seed"} aria-keyshortcuts="G" onClick={() => setMode("seed")}>Placer des graines <kbd aria-hidden="true">G</kbd></button>
       </div>
       <h2>Annotation lithologique</h2>
       <p className="muted small">{mode === "seed" ? `Cliquez sur la carte pour ajouter une graine de la classe « ${activeClass} ».` : "Cliquez sur la carte pour comparer les profils spectraux."}</p>
@@ -176,9 +191,11 @@ export function AnnotationPanel({ map, lastClick, cubeJobId, active }: {
         <button type="button" className="btn btn--ghost" onClick={() => setPresetAttempt((v) => v + 1)}>Recharger la palette</button>
       </div>}
       <div className="annotation-palette" role="group" aria-label="Classe active">
-        {classes.map((name) => <button type="button" key={name} aria-pressed={activeClass === name}
+        {classes.map((name, index) => <button type="button" key={name} aria-pressed={activeClass === name}
+          aria-keyshortcuts={index < 9 ? String(index + 1) : undefined}
           className={`annotation-chip ${activeClass === name ? "annotation-chip--active" : ""}`}
           title={lithologies.find((p) => p.name === name)?.hint || "Classe personnalisée"} onClick={() => setActiveClass(name)}>
+          {index < 9 && <kbd className="annotation-key" aria-hidden="true">{index + 1}</kbd>}
           <span className="annotation-dot" style={{ backgroundColor: classColor(name, lithologies) }} />{name}
           <span className={(counts.get(name) ?? 0) < 5 ? "annotation-low" : ""}> ({counts.get(name) ?? 0})</span>
         </button>)}

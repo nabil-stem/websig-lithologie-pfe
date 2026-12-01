@@ -55,35 +55,37 @@ export function ZoneSection({
       <div className="data-row">
         <span className="muted small">ou dessiner</span>
         <button type="button" className={`btn btn--ghost ${drawing === "rect" ? "data-btn--active" : ""}`}
-          aria-pressed={drawing === "rect"} onClick={() => onToggleDraw("rect")}>
-          {drawing === "rect" ? "Annuler le rectangle" : "Rectangle"}
+          aria-pressed={drawing === "rect"} aria-keyshortcuts="R" onClick={() => onToggleDraw("rect")}>
+          {drawing === "rect" ? "Annuler le rectangle" : "Rectangle"} <kbd aria-hidden="true">R</kbd>
         </button>
         <button type="button" className={`btn btn--ghost ${drawing === "polygon" ? "data-btn--active" : ""}`}
-          aria-pressed={drawing === "polygon"} onClick={() => onToggleDraw("polygon")}>
-          {drawing === "polygon" ? "Annuler le polygone" : "Polygone"}
+          aria-pressed={drawing === "polygon"} aria-keyshortcuts="P" onClick={() => onToggleDraw("polygon")}>
+          {drawing === "polygon" ? "Annuler le polygone" : "Polygone"} <kbd aria-hidden="true">P</kbd>
         </button>
       </div>
       {drawing === "rect" && (
         <p className="data-hint small" role="status">
-          Cliquez-glissez sur la carte pour tracer le rectangle. Échap annule. Le déplacement de la carte est
-          suspendu pendant le dessin.
+          Cliquez-glissez sur la carte pour tracer le rectangle. <kbd>Échap</kbd> annule. Le déplacement de la
+          carte est suspendu pendant le dessin.
         </p>
       )}
       {drawing === "polygon" && (
         <div className="data-polygon-draw">
           <p className="data-hint small" role="status">
-            Cliquez (ou touchez) chaque sommet ; la carte reste déplaçable en glissant. Fermez en cliquant sur le
-            premier sommet, par double-clic ou Entrée. Retour arrière retire le dernier sommet, Échap annule.
+            Cliquez (ou touchez) chaque sommet ; la carte reste déplaçable en glissant. Pour fermer : clic sur le
+            premier sommet, double-clic, <kbd>Échap</kbd> ou <kbd>Entrée</kbd>. <kbd>Ctrl</kbd>+<kbd>Z</kbd> retire
+            le dernier sommet, <kbd>Suppr</kbd> annule le dessin.
             {" "}<strong>{polygonProgress.vertices} sommet(s)</strong> (max. {MAX_ROI_VERTICES}).
           </p>
           {polygonProgress.error && <p className="error small" role="alert">{polygonProgress.error}</p>}
           <div className="data-row">
-            <button type="button" className="btn" disabled={polygonProgress.vertices < 3} onClick={onFinishPolygon}>
-              Terminer le polygone
+            <button type="button" className="btn" disabled={polygonProgress.vertices < 3} onClick={onFinishPolygon}
+              aria-keyshortcuts="Escape Enter">
+              Terminer le polygone <kbd aria-hidden="true">Échap</kbd>
             </button>
             <button type="button" className="btn btn--ghost" disabled={polygonProgress.vertices === 0}
-              onClick={onUndoVertex}>
-              Retirer le dernier sommet
+              onClick={onUndoVertex} aria-keyshortcuts="Control+Z Backspace">
+              Retirer le dernier sommet <kbd aria-hidden="true">Ctrl+Z</kbd>
             </button>
           </div>
         </div>

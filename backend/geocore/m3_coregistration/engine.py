@@ -146,5 +146,5 @@ def register_grids(
                              "after": float(comparison["r_after"].mean())},
         "limitations": limitations,
     }
-    notify(1.0, "windows_after", "Recalage terminé")
+    notify(1.0, "windows_after", "Décalage mesuré, fusion du cube en cours")
     return RegistrationResult(model, corrected, measurements, report)

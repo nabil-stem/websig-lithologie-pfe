@@ -2,6 +2,9 @@
 
 Only native HSI reflectance is interpolated: displacement, CRS change and
 upsampling are composed as coordinates before one bilinear sample per band.
+With ``sharpening="hybrid"`` each sampled band is then multiplied by a Sentinel-2 spatial
+modulation factor (see ``sharpen.py``); the Sentinel-2 low-pass is sampled through the very same
+coordinates, so the factor carries only real 10 m detail.
 """
 
 import json
@@ -16,17 +19,29 @@ import rasterio
 from pyproj import CRS, Transformer
 from rasterio.enums import Resampling
 from rasterio.shutil import copy as copy_raster
+from rasterio.transform import Affine
+from rasterio.warp import reproject
 from rasterio.windows import Window
-from scipy.ndimage import map_coordinates
 
 from .grid import CommonGrid
 from .grid_build import Transform, _metric_crs, _north_up_transform
 from .model import ShiftModel
+from .sharpen import block_factors, fit_hybrid, select_backend
 from .windows import ProgressCallback
 
-# scipy.ndimage releases the GIL: bands are interpolated in parallel threads
-# (×5 on 16 cores, measured on a full-AOI block of 248 bands).
-FUSION_THREADS = max(1, min(int(os.environ.get("WEBSIG_FUSION_THREADS", os.cpu_count() or 1)), 32))
+
+def _env_int(name: str, default: int, low: int, high: int) -> int:
+    try:
+        return max(low, min(int(os.environ.get(name, default)), high))
+    except ValueError:
+        return default
+
+
+# scipy.ndimage releases the GIL: bands are interpolated in parallel threads (×5 on 16 cores).
+# Default capped at 4: on Khouribga the COG step used 6.6 GB with every core and a 1 GB GDAL cache,
+# 1.9 GB with 4 threads + 256 MB (and ×2 spectral binning) — two jobs no longer saturate a laptop.
+FUSION_THREADS = _env_int("WEBSIG_FUSION_THREADS", min(os.cpu_count() or 1, 4), 1, 32)
+GDAL_CACHE_MB = _env_int("WEBSIG_GDAL_CACHEMAX_MB", 256, 64, 8192)
 
 
 @dataclass
@@ -42,15 +57,41 @@ class FusionResult:
     height: int
     crs: str
     size_bytes: int
+    sharpening: dict | None = None
+    backend: str = "cpu"
 
 
-def _scaled_int16(values: np.ndarray, scale: int, nodata: int) -> np.ndarray:
-    values = np.asarray(values, dtype="float64")
-    valid = np.isfinite(values)
+def _scaled_int16(values, scale: int, nodata: int, xp=np):
+    values = xp.asarray(values, dtype=xp.float64)
+    valid = xp.isfinite(values)
     # Clip before multiplication too, to avoid overflow for extreme finite input.
     limits = np.iinfo(np.int16)
-    scaled = np.rint(np.clip(values, limits.min / scale, limits.max / scale) * scale)
-    return np.where(valid, scaled, nodata).astype("int16")
+    scaled = xp.rint(xp.clip(values, limits.min / scale, limits.max / scale) * scale)
+    return xp.where(valid, scaled, nodata).astype(xp.int16)
+
+
+def _msi_on_hsi_grid(msi, msi_affine, msi_crs, hsi_shape, hsi_affine, hsi_crs, model, grid60):
+    """Sentinel-2 averaged onto the native HSI grid, displaced like the HSI ground footprint.
+
+    The registered HSI at grid position p + d shows the ground at p, so HSI pixel q images the
+    ground at X(q) - d. Shifting the Sentinel-2 georeference by + d before averaging gives
+    M(q) = S2(X(q) - d): sampled through the fusion coordinates, M is the 60 m low-pass of
+    Sentinel-2 at exactly the 10 m output pixel. The displacement is evaluated at the grid centre
+    (an affine model varies by a few metres across a scene, far below the 60 m footprint).
+    """
+    dy, dx = (float(v) for v in model.evaluate(grid60.height / 2, grid60.width / 2))
+    res = grid60.resolution_m
+    shifted = Affine(msi_affine.a, 0.0, msi_affine.c + dx * res,
+                     0.0, msi_affine.e, msi_affine.f - dy * res)
+    out = np.full((msi.shape[0], *hsi_shape), np.nan, dtype="float32")
+    for k in range(msi.shape[0]):
+        reproject(
+            source=np.asarray(msi[k], dtype="float32"), destination=out[k],
+            src_transform=shifted, src_crs=msi_crs, src_nodata=np.nan,
+            dst_transform=hsi_affine, dst_crs=hsi_crs, dst_nodata=np.nan,
+            resampling=Resampling.average,
+        )
+    return out
 
 
 def fuse_to_cog(
@@ -63,6 +104,8 @@ def fuse_to_cog(
     model: ShiftModel, grid60: CommonGrid,
     scale: int = 10_000, nodata: int = -9999, rows_per_block: int = 128,
     progress: ProgressCallback | None = None,
+    sharpening: str = "bilinear", hsi_band_names: list[str] | None = None,
+    backend: str | None = None,
 ) -> FusionResult:
     """Write MSI then good HSI bands on the native MSI grid, without mutation.
 
@@ -70,7 +113,11 @@ def fuse_to_cog(
     dx>0 samples east and dy>0 samples south, in common-grid pixel units.
     Output/coordinate arrays contain at most rows_per_block rows. COG conversion
     reads a temporary tiled GTiff; it does not resample the full-resolution data.
+    `sharpening` is "bilinear" (plain upsampling) or "hybrid" (sharpen.py); `backend` is
+    "auto" | "cpu" | "gpu" (default: WEBSIG_USE_GPU, else auto).
     """
+    if sharpening not in ("bilinear", "hybrid"):
+        raise ValueError("sharpening must be 'bilinear' or 'hybrid'")
     msi, hsi = np.asarray(msi), np.asarray(hsi)
     if any(cube.ndim != 3 or not all(cube.shape) for cube in (msi, hsi)):
         raise ValueError("MSI and HSI must be nonempty (bands, rows, cols) arrays")
@@ -104,9 +151,13 @@ def fuse_to_cog(
          "wavelength_nm": float(msi_wavelengths[i]), "fwhm_nm": None}
         for i, name in enumerate(msi_band_names)
     ]
+    if hsi_band_names is not None and len(hsi_band_names) != len(wavelengths):
+        raise ValueError("hsi_band_names must have one entry per HSI band")
     for i in selected:
         bands.append({
-            "index": len(bands) + 1, "name": f"HSI_b{i + 1:03d}", "source": "HSI",
+            "index": len(bands) + 1,
+            "name": hsi_band_names[i] if hsi_band_names is not None else f"HSI_b{i + 1:03d}",
+            "source": "HSI",
             "wavelength_nm": float(wavelengths[i]),
             "fwhm_nm": float(fwhm[i]) if fwhm is not None and np.isfinite(fwhm[i]) else None,
         })
@@ -119,13 +170,32 @@ def fuse_to_cog(
         raise FileExistsError("fusion outputs must not overwrite existing files")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     block_count = (height + rows_per_block - 1) // rows_per_block
+    be = select_backend(backend)
+    xp, ndi = be.xp, be.ndimage
+    hsi_sel = np.ascontiguousarray(hsi[selected], dtype="float32")
+    fit = ms_lr = None
+    if sharpening == "hybrid":
+        if progress:
+            progress(0.0, "fusion", "Affinement hybride : ajustement à 60 m")
+        ms_lr = _msi_on_hsi_grid(msi, msi_affine, msi_crs, hsi_sel.shape[1:], hsi_affine, hsi_crs,
+                                 model, grid60)
+        fit = fit_hybrid(hsi_sel, ms_lr, wavelengths[selected], list(msi_band_names))
+    hsi_dev = xp.asarray(hsi_sel)
+    ms_lr_dev = None if ms_lr is None else xp.asarray(ms_lr)
+    n_msi = msi.shape[0]
+
+    def sample(image, coordinates):
+        return ndi.map_coordinates(image, coordinates, output=xp.float32, order=1,
+                                   mode="constant", cval=np.nan, prefilter=False)
+
     if progress:
         progress(0.0, "fusion", f"Bloc 0/{block_count}")
     # Performance (measured on Khouribga, 258 bands × 2267 × 2389): a PIXEL-interleaved DEFLATE
     # temporary file made GDAL decompress every tile once per band while building overviews
     # (> 10 min on one core). The temporary file is therefore BAND-interleaved with fast
     # compression; the final COG is still PIXEL-interleaved (one read = one full spectrum).
-    gdal_env = rasterio.Env(GDAL_CACHEMAX=1024 * 1024**2, GDAL_NUM_THREADS="ALL_CPUS")
+    gdal_env = rasterio.Env(GDAL_CACHEMAX=GDAL_CACHE_MB * 1024**2,
+                            GDAL_NUM_THREADS=str(FUSION_THREADS))
     with gdal_env, TemporaryDirectory(prefix=".fusion-", dir=out_path.parent) as temporary:
         temporary_path = Path(temporary) / "fusion.tif"
         with rasterio.open(
@@ -147,27 +217,34 @@ def fuse_to_cog(
                 source_x, source_y = transformer.transform(shifted_x, shifted_y)
                 source_col = (source_x - hsi_affine.c) / hsi_affine.a - 0.5
                 source_row = (source_y - hsi_affine.f) / hsi_affine.e - 0.5
-                coordinates = np.stack([source_row, source_col])
+                coordinates = xp.asarray(np.stack([source_row, source_col]))
+                ms_block = msi[:, row_start:row_start + rows]
+                factors = None
+                if fit is not None:
+                    ms_up = xp.stack([sample(ms_lr_dev[k], coordinates) for k in range(n_msi)])
+                    factors = block_factors(fit, ms_block, ms_up, xp)
                 block = np.empty((count, rows, width), dtype="int16")
-                block[:msi.shape[0]] = _scaled_int16(
-                    msi[:, row_start:row_start + rows], scale, nodata,
-                )
-                def interpolate(job: tuple[int, int], coordinates=coordinates, block=block) -> None:
-                    output_index, source_index = job
-                    # Floating output is essential even if the input array has integer dtype.
-                    values = map_coordinates(
-                        hsi[source_index], coordinates, output=np.float64, order=1,
-                        mode="constant", cval=np.nan, prefilter=False,
-                    )
-                    block[output_index] = _scaled_int16(values, scale, nodata)
+                block[:n_msi] = _scaled_int16(ms_block, scale, nodata)
 
-                jobs = list(enumerate(selected, msi.shape[0]))
-                if FUSION_THREADS > 1 and len(jobs) > 1:
+                def interpolate(position: int, coordinates=coordinates, factors=factors):
+                    values = sample(hsi_dev[position], coordinates)
+                    factor = None if factors is None else factors.factor(position)
+                    if factor is not None:
+                        values *= factor
+                    return _scaled_int16(values, scale, nodata, xp)
+
+                positions = range(len(selected))
+                if be.name == "gpu":
+                    # Bands run back to back on the device; one device-to-host copy per block.
+                    block[n_msi:] = be.to_host(xp.stack([interpolate(p) for p in positions]))
+                elif FUSION_THREADS > 1 and len(selected) > 1:
                     with ThreadPoolExecutor(FUSION_THREADS) as pool:
-                        list(pool.map(interpolate, jobs))
+                        results = pool.map(interpolate, positions)
+                        for p, values in zip(positions, results, strict=True):
+                            block[n_msi + p] = values
                 else:
-                    for job in jobs:
-                        interpolate(job)
+                    for p in positions:
+                        block[n_msi + p] = interpolate(p)
                 dst.write(block, window=Window(0, row_start, width, rows))
                 if progress:
                     # Reserve the last fraction for overviews, COG conversion and sidecar.
@@ -189,7 +266,7 @@ def fuse_to_cog(
         options = {
             "BLOCKSIZE": 512, "COMPRESS": "DEFLATE", "PREDICTOR": "YES",
             "OVERVIEWS": "AUTO", "BIGTIFF": "IF_SAFER", "OVERVIEW_RESAMPLING": "AVERAGE",
-            "NUM_THREADS": "ALL_CPUS",
+            "NUM_THREADS": str(FUSION_THREADS),
         }
         # COG only gained the INTERLEAVE option in GDAL 3.11. Earlier versions
         # always use PIXEL, so omitting the unsupported option is the fallback.
@@ -198,14 +275,17 @@ def fuse_to_cog(
             options["INTERLEAVE"] = "PIXEL"
         copy_raster(temporary_path, out_path, driver="COG", **options)
 
+    sharpening_info = (fit.summary() if fit is not None else {"method": "bilinear"})
+    sharpening_info["backend"] = f"{be.name} ({be.device})"
     metadata = {
         "crs": msi_crs, "transform": list(msi_transform), "width": width, "height": height,
         "scale": int(scale), "nodata": int(nodata), "bands": bands,
+        "sharpening": sharpening_info,
     }
     bands_path.write_text(json.dumps(metadata, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     if progress:
         progress(1.0, "fusion", f"Bloc {block_count}/{block_count}")
     return FusionResult(
         out_path, bands_path, count, msi.shape[0], len(selected), width, height,
-        msi_crs, out_path.stat().st_size,
+        msi_crs, out_path.stat().st_size, sharpening_info, be.name,
     )

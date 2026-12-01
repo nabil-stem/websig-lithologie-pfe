@@ -10,6 +10,7 @@ import {
 import type { Feature, FeatureCollection, Polygon } from "geojson";
 import { dataApi, type Bbox } from "../../api/client";
 import { bboxCollection, polygonError, verticesPolygon, type LonLat } from "./dataUtils";
+import { isPrimary, isTyping } from "../../shortcuts";
 
 export const ROI_LAYER = "data-roi";
 const ROI_FILL = "data-roi-fill";
@@ -151,13 +152,11 @@ export function useRoiLayer(map: MlMap | null, opts: {
 
 export interface PolygonDrawControls { finish: () => void; undo: () => void }
 
-const isTyping = (target: EventTarget | null) =>
-  target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 
 /**
  * Polygon ROI drawing: each click (or tap) adds a vertex; dragging still pans the map.
- * Closes on a click on the first vertex, a double-click or Entrée; Retour arrière removes the last
- * vertex, Échap cancels. `onProgress` reports the vertex count and why the ring cannot close yet.
+ * Closes on a click on the first vertex, a double-click, Entrée or Échap (Échap cancels while there
+ * are fewer than 3 vertices); Ctrl+Z / Retour arrière removes the last vertex, Suppr cancels. `onProgress` reports the vertex count and why the ring cannot close yet.
  */
 export function usePolygonDraw(map: MlMap | null, opts: {
   drawing: boolean; onDrawn: (roi: Polygon) => void; onCancel: () => void;
@@ -253,9 +252,14 @@ export function usePolygonDraw(map: MlMap | null, opts: {
     };
     const key = (e: KeyboardEvent) => {
       if (isTyping(e.target)) return;
-      if (e.key === "Escape") { e.preventDefault(); latest.current.onCancel(); }
-      else if (e.key === "Enter") { e.preventDefault(); finish(); }
-      else if (e.key === "Backspace") { e.preventDefault(); undo(); }
+      const undoKey = e.key === "Backspace" || (isPrimary(e) && e.key.toLowerCase() === "z");
+      if (e.key === "Escape") {
+        e.preventDefault();
+        // Escape finishes the ring (the quick way out); with nothing to close it cancels.
+        if (vertices.length >= 3) finish(); else latest.current.onCancel();
+      } else if (e.key === "Enter") { e.preventDefault(); finish(); }
+      else if (undoKey) { e.preventDefault(); undo(); }
+      else if (e.key === "Delete") { e.preventDefault(); latest.current.onCancel(); }
     };
     map.on("click", click);
     map.on("dblclick", dblclick);

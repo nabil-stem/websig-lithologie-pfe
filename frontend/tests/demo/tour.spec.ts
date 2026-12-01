@@ -25,6 +25,33 @@ async function caption(page: Page, title: string, text: string, holdMs = 6000) {
   await page.waitForTimeout(holdMs);
 }
 
+/** Presses a shortcut and shows it on screen (videos do not show the keyboard). */
+async function key(page: Page, combo: string, shown: string) {
+  // Shortcuts are ignored while a form field has the focus (e.g. a select just used).
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
+  await page.evaluate((text) => {
+    let badge = document.getElementById("demo-key");
+    if (!badge) {
+      badge = document.createElement("div");
+      badge.id = "demo-key";
+      Object.assign(badge.style, {
+        position: "fixed", right: "24px", top: "72px", zIndex: "99999", padding: "10px 18px",
+        borderRadius: "10px", background: "rgba(20,20,24,.9)", color: "#fff", pointerEvents: "none",
+        font: "600 22px/1.2 ui-monospace, 'Cascadia Mono', Consolas, monospace", transition: "opacity .25s",
+        boxShadow: "0 6px 24px rgba(0,0,0,.35)", border: "2px solid #8fc1ff",
+      });
+      document.body.appendChild(badge);
+    }
+    badge.textContent = `⌨ ${text}`;
+    badge.style.opacity = "1";
+    clearTimeout((window as unknown as { __k?: number }).__k);
+    (window as unknown as { __k?: number }).__k = window.setTimeout(() => { badge!.style.opacity = "0"; }, 1800);
+  }, shown);
+  await page.waitForTimeout(450);
+  await page.keyboard.press(combo);
+  await page.waitForTimeout(500);
+}
+
 async function installCursor(page: Page) {
   await page.addInitScript(() => {
     window.addEventListener("DOMContentLoaded", () => {
@@ -50,15 +77,41 @@ test("Démonstration WebSIG lithologique — Khouribga", async ({ page }) => {
     "Objectif : aider le géologue à cartographier les faciès phosphatés en combinant <b>EMIT</b> " +
     "(hyperspectral, 285 bandes, 60 m) et <b>Sentinel-2</b> (10 bandes, 10 m). Tout calcul long tourne en " +
     "tâche de fond : l'interface ne se bloque jamais.", 9000);
+  await key(page, "?", "?");
+  await expect(page.getByRole("dialog", { name: "Raccourcis clavier" })).toBeVisible();
+  await caption(page, "Raccourcis clavier",
+    "Tout se fait aussi au clavier : <b>?</b> ouvre cette aide (ou le bouton « Raccourcis » en haut), " +
+    "<b>Alt+1/2/3</b> change d'onglet, <b>Ctrl+Entrée</b> lance un calcul. Les touches sont inactives " +
+    "pendant la saisie dans un champ.", 8000);
+  await key(page, "Escape", "Échap");
 
   // 1. Données
-  await page.getByRole("tab", { name: /Données/ }).click();
+  await key(page, "Alt+Digit1", "Alt+1");
   await caption(page, "1 · Données",
     "On choisit un site ou on dessine l'emprise (rectangle ou polygone). L'application interroge les " +
     "catalogues NASA et ESA et propose d'abord les paires EMIT × Sentinel-2 <b>du même jour</b>.", 7000);
+  await page.getByRole("combobox", { name: /^Site/ }).selectOption("khouribga-center");
+  await page.waitForTimeout(2500);
+  const mapBox = (await page.locator(".maplibregl-canvas").first().boundingBox())!;
+  const vertex = async (fx: number, fy: number) => {
+    await page.mouse.move(mapBox.x + mapBox.width * fx, mapBox.y + mapBox.height * fy, { steps: 12 });
+    await page.mouse.click(mapBox.x + mapBox.width * fx, mapBox.y + mapBox.height * fy);
+    await page.waitForTimeout(450);
+  };
+  await key(page, "p", "P");
+  await expect(page.getByRole("button", { name: "Annuler le polygone", exact: true })).toBeVisible();
+  await vertex(0.42, 0.34); await vertex(0.60, 0.38); await vertex(0.63, 0.60); await vertex(0.45, 0.66);
+  await caption(page, "Polygone au clavier",
+    "<b>P</b> commence un polygone, un clic par sommet ; <b>Ctrl+Z</b> retire le dernier sommet. " +
+    "Plus besoin d'aller chercher le bouton : <b>Échap</b> (ou <b>Entrée</b>) termine le polygone.", 6500);
+  await key(page, "Escape", "Échap");
+  await expect(page.getByText(/polygone, 4 sommets/)).toBeVisible();
+  await caption(page, "Emprise fermée",
+    "Le polygone est fermé : l'emprise sert au découpage strict des données. Avec moins de 3 sommets, " +
+    "Échap annule le dessin.", 5500);
 
   // 2. Recalage
-  await page.getByRole("tab", { name: /Recalage/ }).click();
+  await key(page, "Alt+Digit2", "Alt+2");
   await page.getByRole("combobox", { name: "Image hyperspectrale", exact: true })
     .selectOption("emit_20220819T140214_khouribga-center");
   await page.getByRole("combobox", { name: "Référence Sentinel-2", exact: true })
@@ -72,7 +125,7 @@ test("Démonstration WebSIG lithologique — Khouribga", async ({ page }) => {
     "Le bilinéaire ne fait que lisser les pixels de 60 m. L'<b>hybride</b> reprend les contours vus par " +
     "Sentinel-2 à 10 m, mais garde intacts les creux d'absorption SWIR mesurés par EMIT : aucun creux " +
     "n'est inventé. Les bandes EMIT voisines sont moyennées deux à deux (≈ 15 nm).", 9000);
-  await page.getByRole("button", { name: "Lancer le recalage", exact: true }).click();
+  await key(page, "Control+Enter", "Ctrl+Entrée");
   await expect(page.getByLabel("Progression", { exact: true })).toBeVisible();
   await caption(page, "Calcul en cours (≈ 1 min)",
     "La mesure du décalage prend moins d'une seconde ; le temps est dans l'écriture du cube fusionné " +
@@ -101,7 +154,7 @@ test("Démonstration WebSIG lithologique — Khouribga", async ({ page }) => {
   await page.keyboard.press("Escape");
 
   // 3. Annotation
-  await page.getByRole("tab", { name: /Annotation/ }).click();
+  await key(page, "Alt+Digit3", "Alt+3");
   await caption(page, "3 · Annotation : le géologue guide la machine",
     "Le principe : le géologue désigne quelques pixels sûrs (<b>graines</b>) par lithologie ; l'outil " +
     "cherche les pixels voisins dont le <b>spectre ressemble</b> à celui des graines, puis vérifie les creux " +
@@ -121,13 +174,21 @@ test("Démonstration WebSIG lithologique — Khouribga", async ({ page }) => {
     "Import CSV (Lambert Nord Maroc, UTM ou WGS 84). Chaque ligne fautive est signalée en français. " +
     "Ici : 18 graines de démonstration, 6 par classe.", 6500);
   await page.getByRole("button", { name: "Ajouter 18 graines", exact: true }).click();
-  await page.getByRole("button", { name: "Placer des graines", exact: true }).click();
+  await key(page, "g", "G");
+  await expect(page.getByRole("button", { name: "Placer des graines", exact: true })).toHaveAttribute("aria-pressed", "true");
+  const palette = page.getByRole("group", { name: "Classe active" });
+  await key(page, "Digit2", "2");
+  await expect(palette.getByRole("button").nth(1)).toHaveAttribute("aria-pressed", "true");
+  await caption(page, "Graines au clavier",
+    "<b>G</b> passe en mode graines, <b>I</b> revient à l'inspection ; <b>1</b> à <b>9</b> choisissent la classe " +
+    "active (le numéro est affiché sur chaque classe) ; <b>Ctrl+Z</b> retire la dernière graine posée.", 7500);
+  await key(page, "Digit1", "1");
   await caption(page, "Paramètres de propagation",
     "Croissance de région, <b>seuil d'angle spectral (SAM) 3°</b>, exclusion de la végétation (NDVI > 0,3), " +
     "validation des creux SWIR (médiane des graines ± 3 MAD), surface minimale 1 ha.", 8000);
   const geojson = page.waitForResponse((r) => /\/segmentation\/[^/]+\/geojson$/.test(new URL(r.url()).pathname),
     { timeout: 5 * 60_000 });
-  await page.getByRole("button", { name: "Lancer la propagation", exact: true }).click();
+  await key(page, "Control+Enter", "Ctrl+Entrée");
   await geojson;
   const results = page.getByRole("region", { name: "Résultats par classe", exact: true });
   await expect(results).toBeVisible();
@@ -135,8 +196,8 @@ test("Démonstration WebSIG lithologique — Khouribga", async ({ page }) => {
   await caption(page, "Résultat",
     "Polygones par lithologie et tableau <b>propagé → après SWIR → final</b> : chaque filtre est traçable. " +
     "Ces zones sont « compatibles » avec les graines, pas une carte validée.", 9000);
-  await page.getByRole("button", { name: "Inspecter", exact: true }).click();
-  await page.waitForTimeout(2500);
+  await key(page, "i", "I");
+  await page.waitForTimeout(2000);
   await caption(page, "Et ensuite",
     "Plan de <b>validation de terrain</b> aléatoire stratifié (fiche CSV/GPX), précisions d'Olofsson avec " +
     "intervalles de confiance, rapport géologique HTML/PDF et exports GeoPackage / Shapefile. " +

@@ -9,6 +9,7 @@ import {
 import { JobProgress } from "./JobProgress";
 import { RegistrationReportView } from "./RegistrationReportView";
 import { useJob } from "./useJob";
+import { isPrimary, useKeydown } from "../../shortcuts";
 
 const DEFAULTS: CoregistrationParams = {
   band: "B08", fc: 0.15, window_px: 128, export_cog: true, sharpening: "hybrid", hsi_bin: 2,
@@ -68,6 +69,13 @@ export function CoregistrationPanel({ onCubeReady, initialHsi, initialMsi }: {
       notify("Recalage", "Échec du traitement");
     }
   }, [jobId, status?.state]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Ctrl+Entrée launches, with the same guard as the button (both scenes chosen, nothing running).
+  useKeydown((e) => {
+    if (!isPrimary(e) || e.key !== "Enter" || !hsiId || !msiId || running) return;
+    void start();
+    return true;
+  });
 
   const start = async () => {
     setSubmitError(null);
@@ -166,7 +174,8 @@ export function CoregistrationPanel({ onCubeReady, initialHsi, initialMsi }: {
         </div>
       </details>
 
-      <button className="btn" onClick={start} disabled={!hsiId || !msiId || running}>
+      <button className="btn" onClick={start} disabled={!hsiId || !msiId || running}
+        aria-keyshortcuts="Control+Enter" title="Ctrl+Entrée">
         {running ? "Recalage en cours…" : "Lancer le recalage"}
       </button>
       {submitError && <p className="error">{submitError}</p>}

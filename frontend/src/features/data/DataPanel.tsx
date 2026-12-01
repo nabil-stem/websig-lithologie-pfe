@@ -12,6 +12,7 @@ import {
   type SearchResponse,
   type Site,
 } from "../../api/client";
+import { useKeydown } from "../../shortcuts";
 import { AcquisitionBox, type AcquisitionDraft } from "./AcquisitionBox";
 import { CredentialsBanner } from "./CredentialsBanner";
 import {
@@ -108,6 +109,14 @@ export function DataPanel({ map, active, onUseForCoregistration }: {
     setDrawing(null);
   }, []);
   const onDrawCancel = useCallback(() => setDrawing(null), []);
+  // R / P start (or stop) drawing the area; the polygon session handles Échap, Entrée, Ctrl+Z, Suppr.
+  useKeydown((e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const mode = { r: "rect", p: "polygon" }[e.key.toLowerCase()] as DrawMode | undefined;
+    if (!mode) return;
+    setDrawing((d) => (d === mode ? null : mode));
+    return true;
+  }, active && !searching);
   const onPolygonProgress = useCallback((vertices: number, error: string | null) =>
     setPolygonProgress({ vertices, error }), []);
   useScenePreviews(map, previews, active);

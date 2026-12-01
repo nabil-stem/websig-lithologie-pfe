@@ -7,7 +7,14 @@ export interface SpectrumSeries {
   wavelengthsNm: number[];
   reflectance: (number | null)[]; // null = bad band → gap in the curve
   mode?: "lines" | "markers" | "lines+markers";
+  color?: string;
+  dash?: Plotly.Dash;
+  hoverNote?: string; // replaces the reflectance in the tooltip (e.g. schematic reference)
 }
+
+// Constant: Plotly keeps the user's zoom/pan across re-renders as long as this value is unchanged
+// (otherwise every new pixel resets the axes to the full 380–2500 nm range).
+const UI_REVISION = "spectral-inspector";
 
 /** VNIR/SWIR reflectance chart with diagnostic absorption windows and atmospheric gaps shaded. */
 export function SpectralChart({ series, height = 300 }: { series: SpectrumSeries[]; height?: number }) {
@@ -39,9 +46,14 @@ export function SpectralChart({ series, height = 300 }: { series: SpectrumSeries
       el,
       series.map((s) => ({
         type: "scatter", mode: s.mode ?? "lines", name: s.name, x: s.wavelengthsNm, y: s.reflectance,
-        connectgaps: false, hovertemplate: "%{x:.0f} nm<br>ρ = %{y:.4f}<extra>%{fullData.name}</extra>",
+        connectgaps: false,
+        ...(s.color || s.dash ? { line: { color: s.color, dash: s.dash }, marker: { color: s.color } } : {}),
+        hovertemplate: s.hoverNote
+          ? `%{x:.0f} nm<br>${s.hoverNote}<extra>%{fullData.name}</extra>`
+          : "%{x:.0f} nm<br>ρ = %{y:.4f}<extra>%{fullData.name}</extra>",
       })),
       {
+        uirevision: UI_REVISION,
         height, margin: { l: 48, r: 12, t: 12, b: 40 }, paper_bgcolor: "rgba(0,0,0,0)",
         plot_bgcolor: "rgba(0,0,0,0)", font: { color: fg, size: 11 },
         xaxis: { title: { text: "Longueur d'onde (nm)" }, range: [380, 2500], gridcolor: "rgba(128,128,128,.2)" },

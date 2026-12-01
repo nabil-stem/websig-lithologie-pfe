@@ -43,8 +43,10 @@ services:
 
   worker:
     <<: *backend
+    # One raster job at a time by default: a fusion peaks at ≈ 2 GB (4 threads, 256 MB GDAL cache);
+    # two in parallel on a 16 GB laptop with WSL2 used to saturate RAM. Raise on a server.
     command: ["celery", "-A", "app.worker.celery_app", "worker", "-l", "info",
-              "--concurrency=${WEBSIG_WORKER_CONCURRENCY:-2}", "-O", "fair"]
+              "--concurrency=${WEBSIG_WORKER_CONCURRENCY:-1}", "-O", "fair"]
     healthcheck:
       test: ["CMD-SHELL", "celery -A app.worker.celery_app inspect ping -d celery@$$HOSTNAME --timeout 10 || exit 1"]
       interval: 60s

@@ -26,7 +26,10 @@ WebSIG : **http://localhost:8080** (pile Docker démarrée par `docker compose u
 4. Télécharger le **tenseur fusionné (COG)** : bandes Sentinel-2 + bandes EMIT valides, à 10 m,
    lisible directement dans QGIS. Le cube s'affiche aussi sur la carte en couleurs naturelles.
 
-> L'EMIT a une résolution native de 60 m : le passage à 10 m ne crée pas de détail.
+> L'EMIT a une résolution native de 60 m. Par défaut, le passage à 10 m est **hybride** : les contours
+> à 10 m viennent de Sentinel-2, mais les creux d'absorption SWIR restent ceux de la mesure EMIT à 60 m
+> (aucun creux n'est inventé). Les bandes EMIT voisines sont moyennées deux à deux (pas ≈ 15 nm).
+> *Paramètres avancés* : « Bilinéaire » et « Bandes natives » pour revenir au cube d'origine (ADR-004).
 
 ## 2. Inspecter les spectres (onglet « Annotation », mode « Inspecter »)
 Cliquer sur la carte affiche le spectre VNIR/SWIR du pixel (EMIT en courbe, Sentinel-2 en points).

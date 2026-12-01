@@ -276,7 +276,10 @@ manque (ADR-001, ADR-003).
 
 ## Portée scientifique
 
-- Le rééchantillonnage d'EMIT de **60 m à 10 m ne crée pas de détail spatial à 10 m**.
+- La physique d'EMIT reste à **60 m**. Le passage à 10 m est par défaut **hybride** : le détail spatial
+  vient de Sentinel-2 ; les profondeurs de bande SWIR (Al-OH, CO₃…) restent exactement celles du 60 m
+  ([ADR-004](docs/decisions/ADR-004-m3-hybrid-sharpening-and-resources.md)). L'option bilinéaire
+  n'ajoute aucun détail.
 - Le RMSE de recalage mesure la dispersion des décalages entre fenêtres ; il ne constitue pas une mesure de précision absolue sur des points terrain. Le rapport fournit aussi un résidu sur des fenêtres réservées à la validation (*hold-out*).
 - Les classes propagées indiquent une **compatibilité spectrale avec les graines**. Une utilisation géologique ou minière nécessite une validation indépendante sur le terrain.
 - Les seuils NDVI et les contraintes SWIR sont configurables ; leurs choix restent à confirmer avec l'encadrant et les observations terrain.

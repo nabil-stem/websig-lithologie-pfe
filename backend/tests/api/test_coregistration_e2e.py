@@ -96,7 +96,14 @@ def test_full_coregistration_recovers_shift_and_exports(client, scenes):
     assert rep["shift_at_center"]["dy_px"] == pytest.approx(TRUE_SHIFT_PX[0], abs=0.1)
     assert rep["shift_at_center"]["dx_px"] == pytest.approx(TRUE_SHIFT_PX[1], abs=0.1)
     assert rep["rmse"]["after_px"] < rep["rmse"]["before_px"]
-    assert rep["fusion"]["hsi_band_count"] == 4          # bad 1400 nm band excluded
+    # Default ×2 binning of adjacent good bands: (500+665), 833, 2200 — bad 1400 nm excluded and
+    # never averaged across.
+    assert rep["fusion"]["hsi_band_count"] == 3
+    assert rep["fusion"]["hsi_bin"] == 2
+    assert rep["fusion"]["sharpening"]["method"] == "hybrid"
+    # This scene has no B11/B12: its SWIR band stays bilinear (never sharpened by a VNIR band).
+    assert rep["fusion"]["sharpening"]["swir_bands"] == 0
+    assert rep["fusion"]["sharpening"]["unsharpened_bands"] == 1
     assert rep["fusion"]["msi_band_count"] == 2
 
     files = {f["name"] for f in client.get(f"/api/processing/files/{job_id}").json()}
@@ -114,7 +121,7 @@ def test_full_coregistration_recovers_shift_and_exports(client, scenes):
     assert sp.status_code == 200, sp.text
     body = sp.json()
     assert [b["name"] for b in body["sentinel2"]] == ["B04", "B08"]
-    assert len(body["hsi"]) == 4 and body["valid"]
+    assert len(body["hsi"]) == 3 and body["valid"]   # binned bands
     assert 0 < body["sentinel2"][1]["reflectance"] < 1
     out = client.get("/api/processing/spectrum", params={"cube": job_id, "lon": 0, "lat": 0})
     assert out.status_code == 422

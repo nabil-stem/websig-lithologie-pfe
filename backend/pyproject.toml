@@ -32,6 +32,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "ruff>=0.8", "httpx>=0.28,<1"]
+# Optional NVIDIA GPU acceleration of the M3 fusion (WEBSIG_USE_GPU=auto|1). CUDA 12 driver.
+gpu = ["cupy-cuda12x>=13"]
 
 [tool.setuptools.packages.find]
 where = ["."]

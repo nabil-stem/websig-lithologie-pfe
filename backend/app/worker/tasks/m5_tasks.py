@@ -105,6 +105,7 @@ def unmixing_task(self, cube_job_id: str, params: dict) -> dict:
         max_endmembers=params.get("max_endmembers", 8),
         spectral_range=params.get("spectral_range", "full"),
         max_pixels=params.get("max_pixels", 6_000_000), seed=params.get("seed", 0),
+        mineral_context=params.get("mineral_context", "all"),
         library=_library(), progress=report_progress)
     report = {"job_id": self.request.id, "cube_job_id": cube_job_id,
               "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),

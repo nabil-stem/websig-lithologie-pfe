@@ -27,6 +27,9 @@ class UnmixingParams(BaseModel):
     max_pixels: int = Field(6_000_000, ge=10_000, le=20_000_000,
                             description="Au-delà, calcul sur un aperçu du COG (×2, ×4…)")
     seed: int = Field(0, ge=0, le=2**31 - 1)
+    mineral_context: Literal["all", "sedimentary"] = Field(
+        "all", description="sedimentary : candidats limités aux minéraux des bassins "
+        "sédimentaires (carbonates, argiles, évaporites, apatites, oxydes de fer)")
 
 
 class UnmixingRequest(BaseModel):

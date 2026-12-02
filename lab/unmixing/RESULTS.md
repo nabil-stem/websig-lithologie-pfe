@@ -68,7 +68,7 @@ en bout, contre plus de 10 minutes avec l'ADMM.
 
 ### 3.3 Identification des minéraux
 
-**Auto-identification.** Chaque spectre de la bibliothèque (296 couvrant 400–2500 nm), convolué aux
+**Auto-identification.** Chaque spectre de la bibliothèque (577, dont 270 ajoutés de splib06a), convolué aux
 bandes d'EMIT et bruité à 0,5 %, est reconnu : **100 %** au niveau du minéral.
 
 Deux règles rendent ce résultat fiable :
@@ -106,10 +106,14 @@ Le mode **EMIT seul** (sans Sentinel-2) donne les mêmes familles à 60 m, en 5 
 
 ## 5. Limites
 
-- La bibliothèque intégrée (307 spectres USGS splib07a) **ne contient pas** la montmorillonite,
-  l'illite, le gypse, la palygorskite ni la francolite, minéraux importants dans les bassins
-  phosphatés. Ils peuvent être ajoutés sans changer le code (`WEBSIG_SPECTRAL_LIBRARY_DIR`, fichiers
-  « longueur d'onde, réflectance » téléchargés depuis la publication USGS).
+- **Bibliothèque complétée** (577 spectres) : les 137 espèces absentes de splib07a, dont
+  montmorillonite, illite, gypse, palygorskite, sépiolite et apatites, viennent de splib06a
+  convolué AVIRIS. Seule la **francolite** manque encore : à ajouter à partir d'échantillons
+  (`WEBSIG_SPECTRAL_LIBRARY_DIR`). Avec la bibliothèque complète, Cuprite fait apparaître la
+  montmorillonite (2208 nm), la jarosite (2283 nm) et la buddingtonite (2142 nm, 2ᵉ candidat).
+- À Youssoufia, la bibliothèque complète propose parfois des minéraux absents d'un bassin
+  sédimentaire (cordiérite, riébeckite) ; l'option « bassins sédimentaires » les écarte et propose
+  argiles, oxydes de fer et carbonates. La **famille** d'absorption reste la lecture fiable.
 - Les minéraux proposés sont des **candidats**, pas des identifications : la confirmation demande un
   géologue et, idéalement, des échantillons de terrain.
 - VCA suppose qu'il existe des pixels purs. À 60 m (et même à 10 m), un pixel de bassin phosphaté

@@ -94,11 +94,16 @@ def emit_refs(library):
 
 
 def test_builtin_library_and_convolution(library, emit_refs):
-    assert len(library) == 307 and "Kaolinite CM9" in library.names
+    assert len(library) == 577 and "Kaolinite CM9" in library.names
     assert "public domain" in library.source
-    assert emit_refs.shape == (307, EMIT_GOOD.sum())
+    # Species missing from the splib07a subset, added from splib06a (AVIRIS-convolved).
+    for name in ("Montmorillonite SWy-1", "Illite IMt-1.a", "Palygorskite PFL-1 Attapulg",
+                 "Fluorapatite WS416", "Buddingtonite GDS85 D-206"):
+        assert any(n.startswith(name) for n in library.names), name
+    assert library.origins.count("splib06a AVIRIS 2018") == 270
+    assert emit_refs.shape == (577, EMIT_GOOD.sum())
     flat = merge(library, library)
-    assert len(flat) == 614
+    assert len(flat) == 1154 and len(flat.origins) == 1154
     constant = library.__class__(["flat"], library.wavelengths_nm,
                                  np.full((1, library.wavelengths_nm.size), 0.4), "test")
     np.testing.assert_allclose(convolve(constant, EMIT_WL[EMIT_GOOD])[0], 0.4)
@@ -139,3 +144,32 @@ def test_extra_spectra_folder_in_micrometres(tmp_path, library):
     refs = convolve(merged, EMIT_WL[EMIT_GOOD])
     result = identify(refs[-1], EMIT_WL[EMIT_GOOD], merged, convolved=refs)
     assert result.matches[0].name == "Montmorillonite_test"
+
+
+def test_sedimentary_context_keeps_only_basin_minerals_and_each_still_identifies_itself(library):
+    from geocore.m5_unmixing.library import SEDIMENTARY_MINERALS, mineral_of, restrict
+
+    sedimentary = restrict(library, SEDIMENTARY_MINERALS)
+    assert {mineral_of(n) for n in sedimentary.names} <= SEDIMENTARY_MINERALS
+    assert {"Montmorillonite", "Illite", "Palygorskite", "Calcite", "Dolomite", "Gypsum",
+            "Fluorapatite"} <= {mineral_of(n) for n in sedimentary.names}
+    assert restrict(library, None) is library
+    wl = EMIT_WL[EMIT_GOOD]
+    refs = convolve(sedimentary, wl, np.full(wl.size, 8.5))
+    rng = np.random.default_rng(4)
+    wrong = []
+    for i, name in enumerate(sedimentary.names):
+        if np.isfinite(refs[i]).mean() < 0.9:
+            continue
+        found = identify(refs[i] * (1 + 0.005 * rng.standard_normal(wl.size)), wl, sedimentary,
+                         convolved=refs).matches[0].mineral
+        if found != mineral_of(name):
+            wrong.append((name, found))
+    assert not wrong, wrong
+
+
+def test_unknown_mineral_context_is_rejected(tmp_path):
+    from geocore.m5_unmixing import unmix_cube
+
+    with pytest.raises(ValueError, match="mineral_context"):
+        unmix_cube(tmp_path / "x.tif", {"bands": []}, tmp_path, mineral_context="volcanic")

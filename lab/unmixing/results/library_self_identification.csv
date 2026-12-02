@@ -1,297 +1,578 @@
-spectrum,mineral,found,diagnostic,swir_depth,correct
-Actinolite HS116.1B,Actinolite,Actinolite,True,0.1312,True
-Actinolite HS116.2B,Actinolite,Actinolite,True,0.2442,True
-Actinolite HS116.3B,Actinolite,Actinolite,True,0.4171,True
-Actinolite HS116.4B,Actinolite,Actinolite,True,0.5566,True
-Actinolite HS22.1B,Actinolite,Actinolite,True,0.1113,True
-Actinolite HS22.2B,Actinolite,Actinolite,True,0.1937,True
-Actinolite HS22.3B,Actinolite,Actinolite,True,0.3629,True
-Actinolite HS22.4B,Actinolite,Actinolite,True,0.4626,True
-Actinolite HS315.1B,Actinolite,Actinolite,True,0.1319,True
-Actinolite HS315.2B,Actinolite,Actinolite,True,0.2383,True
-Actinolite HS315.4B,Actinolite,Actinolite,True,0.5379,True
-Allanite HS293.1B,Allanite,Allanite,False,0.0117,True
-Allanite HS293.2B,Allanite,Allanite,False,0.0221,True
-Allanite HS293.3B,Allanite,Allanite,False,0.0289,True
-Allanite HS293.4B,Allanite,Allanite,True,0.0457,True
-Allanite HS293.6,Allanite,Allanite,False,0.0102,True
-Allanite_REE crystal WS532,Allanite,Allanite,False,0.0128,True
-Alunite HS295.1B,Alunite,Alunite,True,0.2841,True
-Alunite HS295.3B,Alunite,Alunite,True,0.715,True
-Alunite HS295.3B,Alunite,Alunite,True,0.6932,True
-Alunite HS295.4B,Alunite,Alunite,True,0.6768,True
-Alunite HS295.6,Alunite,Alunite,True,0.5747,True
-Alunite HS295,Alunite,Alunite,True,0.2745,True
-Ancylite_REE WS321 Darby MT,Ancylite,Ancylite,True,0.1376,True
-Andesine HS142.1B,Andesine,Andesine,False,0.0135,True
-Andesine HS142.2B,Andesine,Andesine,False,0.0132,True
-Andesine HS142.3B,Andesine,Andesine,False,0.019,True
-Andesine HS142.4B,Andesine,Andesine,False,0.0211,True
-Anthophyllite HS286.1B,Anthophyllite,Anthophyllite,True,0.1297,True
-Anthophyllite HS286.2B,Anthophyllite,Anthophyllite,True,0.2194,True
-Anthophyllite HS286.3B,Anthophyllite,Anthophyllite,True,0.3086,True
-Anthophyllite HS286.4B,Anthophyllite,Anthophyllite,True,0.3855,True
-Aragonite GDS1073,Aragonite,Aragonite,True,0.0547,True
-Arsenopyrite HS262.1B,Arsenopyrite,Arsenopyrite,False,0.0155,True
-Arsenopyrite HS262.2B,Arsenopyrite,Arsenopyrite,False,0.0085,True
-Arsenopyrite HS262.3B,Arsenopyrite,Arsenopyrite,False,0.0181,True
-Axinite HS342.3B,Axinite,Axinite,True,0.5334,True
-Axinite HS342.4B,Axinite,Axinite,True,0.4092,True
-Axinite HS342.6,Axinite,Axinite,True,0.0966,True
-Beidellite GDS124,Beidellite,Beidellite,True,0.2154,True
-Beryl HS180.1B,Beryl,Beryl,False,0.0131,True
-Beryl HS180.2B,Beryl,Beryl,False,0.0103,True
-Beryl HS180.3B,Beryl,Beryl,False,0.0273,True
-Beryl HS180.4B,Beryl,Beryl,True,0.0428,True
-Beryl HS180.6,Beryl,Beryl,True,0.0742,True
-Bronzite HS9.1B,Bronzite,Bronzite,False,0.0042,True
-Bronzite HS9.2B,Bronzite,Bronzite,False,0.0226,True
-Bronzite HS9.3B,Bronzite,Bronzite,False,0.0241,True
-Bronzite HS9.4B,Bronzite,Bronzite,False,0.0275,True
-Brookite HS443.2B,Brookite,Brookite,False,0.0079,True
-Brookite HS443.6,Brookite,Brookite,False,0.018,True
-Brucite HS247.1B,Brucite,Brucite,True,0.1777,True
-Brucite HS247.2B,Brucite,Brucite,True,0.2618,True
-Brucite HS247.3B,Brucite,Brucite,True,0.4474,True
-Brucite HS247.4B,Brucite,Brucite,True,0.5124,True
-Calcite WS272,Calcite,Calcite,True,0.1783,True
-Carbon_Black GDS68,Carbon,Carbon,False,0.0077,True
-Carnallite HS430.1B,Carnallite,Carnallite,True,0.2846,True
-Carnallite HS430.2B,Carnallite,Carnallite,True,0.2058,True
-Carnallite HS430.3B,Carnallite,Carnallite,True,0.2528,True
-Carnallite HS430.4B,Carnallite,Carnallite,True,0.2769,True
-Carnallite HS430.6,Carnallite,Carnallite,True,0.1913,True
-Cassiterite HS279.1B,Cassiterite,Cassiterite,False,0.0096,True
-Cassiterite HS279.2B,Cassiterite,Cassiterite,False,0.0099,True
-Cassiterite HS279.3B,Cassiterite,Cassiterite,False,0.0098,True
-Cassiterite HS279.4B,Cassiterite,Cassiterite,False,0.0221,True
-Chalcopyrite HS431.1B,Chalcopyrite,Chalcopyrite,False,0.0061,True
-Chalcopyrite HS431.2B,Chalcopyrite,Chalcopyrite,False,0.0071,True
-Chalcopyrite HS431.3B,Chalcopyrite,Chalcopyrite,False,0.0102,True
-Chalcopyrite HS431.4B,Chalcopyrite,Chalcopyrite,False,0.0077,True
-Chlorapatite WS423,Chlorapatite,Chlorapatite,True,0.1061,True
-Chlorite HS179.1B,Chlorite,Chlorite,True,0.1234,True
-Chlorite HS179.2B,Chlorite,Chlorite,True,0.1746,True
-Chlorite HS179.3B,Chlorite,Chlorite,True,0.2555,True
-Chlorite HS179.4B,Chlorite,Chlorite,True,0.3283,True
-Chlorite HS179.6,Chlorite,Chlorite,True,0.3549,True
-Chromite HS281.1B,Chromite,Chromite,True,0.1008,True
-Chromite HS281.2B,Chromite,Chromite,True,0.0803,True
-Chromite HS281.3B,Chromite,Chromite,True,0.193,True
-Chromite HS281.4B,Chromite,Chromite,True,0.1788,True
-Chrysocolla HS297.1B,Chrysocolla,Chrysocolla,True,0.1076,True
-Chrysocolla HS297.2B,Chrysocolla,Chrysocolla,True,0.1674,True
-Chrysocolla HS297.3B,Chrysocolla,Chrysocolla,True,0.3286,True
-Chrysocolla HS297.4B,Chrysocolla,Chrysocolla,True,0.4198,True
-Corundum HS283.1B,Corundum,Corundum,False,0.0081,True
-Corundum HS283.2B,Corundum,Corundum,False,0.0095,True
-Corundum HS283.4B,Corundum,Corundum,False,0.0306,True
-Cummingtonite HS294.1B,Cummingtonite,Cummingtonite,False,0.0185,True
-Cummingtonite HS294.2B,Cummingtonite,Cummingtonite,True,0.0429,True
-Cummingtonite HS294.3B,Cummingtonite,Cummingtonite,True,0.0778,True
-Cummingtonite HS294.4B,Cummingtonite,Cummingtonite,True,0.0706,True
-Cummingtonite HS294.6,Cummingtonite,Cummingtonite,False,0.0165,True
-Cuprite HS127.2B,Cuprite,Cuprite,False,0.0126,True
-Cuprite HS127.3B,Cuprite,Cuprite,False,0.0313,True
-Cuprite HS127.4B,Cuprite,Cuprite,False,0.0248,True
-Datolite HS442.1B,Datolite,Datolite,True,0.2244,True
-Datolite HS442.2B,Datolite,Datolite,True,0.3718,True
-Datolite HS442.4B,Datolite,Datolite,True,0.6185,True
-Diaspore HS416.1B,Diaspore,Diaspore,False,0.0164,True
-Diaspore HS416.2B,Diaspore,Diaspore,False,0.0218,True
-Diaspore HS416.3B,Diaspore,Diaspore,False,0.0249,True
-Diaspore HS416.4B,Diaspore,Diaspore,False,0.0303,True
-Diaspore HS416.6,Diaspore,Diaspore,False,0.0197,True
-Dickite NMNH106242,Dickite,Dickite,True,0.4565,True
-Dolomite HS102.1B,Dolomite,Dolomite,True,0.0484,True
-Dolomite HS102.3B,Dolomite,Dolomite,True,0.3035,True
-Dolomite HS102.4B,Dolomite,Dolomite,True,0.3663,True
-Forsterite_REE AZ-01 ASU,Forsterite,Forsterite,False,0.0125,True
-Galena HS37.3,Galena,Galena,True,0.0449,True
-Gibbsite HS423.1B,Gibbsite,Gibbsite,True,0.3512,True
-Gibbsite HS423.2B,Gibbsite,Gibbsite,True,0.4362,True
-Gibbsite HS423.3B,Gibbsite,Gibbsite,True,0.7112,True
-Gibbsite HS423.4B,Gibbsite,Gibbsite,True,0.5544,True
-Gibbsite HS423.6,Gibbsite,Gibbsite,True,0.3546,True
-Glauconite HS313.1B,Glauconite,Glauconite,True,0.0475,True
-Glauconite HS313.3B,Glauconite,Glauconite,True,0.1897,True
-Glauconite HS313.4B,Glauconite,Glauconite,True,0.2322,True
-Glauconite HS313.6,Glauconite,Glauconite,True,0.2194,True
-Glaucophane HS426.1B,Glaucophane,Glaucophane,True,0.1393,True
-Glaucophane HS426.2B,Glaucophane,Glaucophane,True,0.24,True
-Glaucophane HS426.3B,Glaucophane,Glaucophane,True,0.46,True
-Glaucophane HS426.4B,Glaucophane,Glaucophane,True,0.5324,True
-Glaucophane HS426.6,Glaucophane,Glaucophane,True,0.3792,True
-Goethite GDS134,Goethite,Goethite,True,0.0415,True
-Halite HS433.1B,Halite,Halite,False,0.0064,True
-Halite HS433.2B,Halite,Halite,False,0.0091,True
-Halite HS433.3B,Halite,Halite,False,0.0062,True
-Halite HS433.4B,Halite,Halite,False,0.0067,True
-Halite HS433.6,Halite,Halite,False,0.0076,True
-Halloysite NMNH106237,Halloysite,Halloysite,True,0.5531,True
-Hedenbergite HS10.1B,Hedenbergite,Hedenbergite,False,0.0154,True
-Hedenbergite HS10.2B,Hedenbergite,Hedenbergite,False,0.0278,True
-Hedenbergite HS10.3B,Hedenbergite,Hedenbergite,True,0.0477,True
-Hedenbergite HS10.4B,Hedenbergite,Hedenbergite,True,0.0647,True
-Hematite HS45.3,Hematite,Hematite,False,0.019,True
-Hornblende HS16.2B,Hornblende,Hornblende,True,0.0852,True
-Hornblende HS16.3B,Hornblende,Hornblende,True,0.1874,True
-Hornblende HS16.4B,Hornblende,Hornblende,True,0.2604,True
-Hornblende HS16.6,Hornblende,Hornblende,True,0.126,True
-Hornblende HS177.1B,Hornblende,Hornblende,True,0.0404,True
-Hornblende HS177.3B,Hornblende,Hornblende,True,0.1962,True
-Hornblende HS177.4B,Hornblende,Hornblende,True,0.2787,True
-Hornblende HS177.6,Hornblende,Hornblende,True,0.0972,True
-Ilmenite HS231.2B,Ilmenite,Ilmenite,False,0.0087,True
-Ilmenite HS231.3B,Ilmenite,Ilmenite,False,0.0058,True
-Ilmenite HS231.4B,Ilmenite,Ilmenite,False,0.0087,True
-Jadeite HS343.1B,Jadeite,Jadeite,False,0.0131,True
-Jadeite HS343.2B,Jadeite,Jadeite,False,0.0076,True
-Jadeite HS343.3B,Jadeite,Jadeite,False,0.0082,True
-Jadeite HS343.4B,Jadeite,Jadeite,False,0.0083,True
-Jadeite HS343.6,Jadeite,Jadeite,False,0.0064,True
-Kaolinite CM9,Kaolinite,Kaolinite,True,0.3705,True
-Karpatite GDS978,Karpatite,Karpatite,True,0.3843,True
-Knebelite HS419.1B,Knebelite,Knebelite,False,0.0123,True
-Knebelite HS419.2B,Knebelite,Knebelite,False,0.014,True
-Knebelite HS419.3B,Knebelite,Knebelite,True,0.0467,True
-Knebelite HS419.4B,Knebelite,Knebelite,True,0.0975,True
-Knebelite HS419.6,Knebelite,Knebelite,True,0.1474,True
-Labradorite HS17.1B,Labradorite,Labradorite,False,0.0142,True
-Labradorite HS17.2B,Labradorite,Labradorite,False,0.0089,True
-Labradorite HS17.3B,Labradorite,Labradorite,False,0.0062,True
-Labradorite HS17.4B,Labradorite,Labradorite,False,0.0104,True
-Lazurite HS418.1B,Lazurite,Lazurite,False,0.007,True
-Lazurite HS418.2B,Lazurite,Lazurite,False,0.007,True
-Lazurite HS418.3B,Lazurite,Lazurite,False,0.0107,True
-Lazurite HS418.4B,Lazurite,Lazurite,False,0.011,True
-Lepidolite HS167.1B,Lepidolite,Lepidolite,True,0.0863,True
-Lepidolite HS167.2B,Lepidolite,Lepidolite,True,0.128,True
-Lepidolite HS167.3B,Lepidolite,Lepidolite,True,0.271,True
-Lepidolite HS167.4B,Lepidolite,Lepidolite,True,0.4719,True
-Lepidolite HS167.6,Lepidolite,Lepidolite,True,0.5932,True
-Magnetite HS195.1B,Magnetite,Magnetite,False,0.0089,True
-Magnetite HS195.2B,Magnetite,Magnetite,False,0.0084,True
-Magnetite HS195.3B,Magnetite,Magnetite,False,0.0108,True
-Magnetite HS78.1B,Magnetite,Magnetite,False,0.007,True
-Magnetite HS78.2B,Magnetite,Magnetite,False,0.0057,True
-Magnetite HS78.3B,Magnetite,Magnetite,False,0.0096,True
-Magnetite HS78.4B,Magnetite,Magnetite,False,0.0094,True
-Malachite HS254.1B,Malachite,Malachite,True,0.1724,True
-Malachite HS254.2B,Malachite,Malachite,True,0.2398,True
-Malachite HS254.3B,Malachite,Malachite,True,0.3382,True
-Malachite HS254.4B,Malachite,Malachite,True,0.3015,True
-Monazite HS255.1B,Monazite,Monazite,False,0.0129,True
-Monazite HS255.2B,Monazite,Monazite,False,0.0258,True
-Monazite HS255.3B,Monazite,Monazite,True,0.0667,True
-Monazite HS255.4B,Monazite,Monazite,True,0.0978,True
-Monticellite HS339.1B,Monticellite,Monticellite,False,0.0146,True
-Monticellite HS339.2B,Monticellite,Monticellite,False,0.0113,True
-Monticellite HS339.3B,Monticellite,Monticellite,False,0.0085,True
-Monticellite HS339.4B,Monticellite,Monticellite,False,0.0171,True
-Muscovite HS146.1B,Muscovite,Muscovite,True,0.2015,True
-Muscovite HS146.3B,Muscovite,Muscovite,True,0.3435,True
-Muscovite HS146.4B,Muscovite,Muscovite,True,0.345,True
-Nepheline HS19.1B,Nepheline,Nepheline,False,0.0078,True
-Nephrite HS296.1B,Nephrite,Nephrite,True,0.0534,True
-Nephrite HS296.3B,Nephrite,Nephrite,True,0.3378,True
-Nephrite HS296.4B,Nephrite,Nephrite,True,0.3184,True
-Olivine HS420.1B,Olivine,Olivine,False,0.024,True
-Olivine HS420.2B,Olivine,Olivine,False,0.0204,True
-Olivine HS420.3B,Olivine,Olivine,False,0.0294,True
-Olivine HS420.4B,Olivine,Olivine,False,0.0276,True
-Perthite HS415.1B,Perthite,Perthite,False,0.0245,True
-Perthite HS415.2B,Perthite,Perthite,False,0.015,True
-Perthite HS415.3B,Perthite,Perthite,False,0.0268,True
-Perthite HS415.4B,Perthite,Perthite,True,0.0408,True
-Perthite HS415.6,Perthite,Perthite,True,0.0705,True
-Phlogopite HS23.1B,Phlogopite,Phlogopite,True,0.1307,True
-Phlogopite HS23.2B,Phlogopite,Phlogopite,True,0.2005,True
-Phlogopite HS23.3B,Phlogopite,Phlogopite,True,0.2466,True
-Phlogopite HS23.4B,Phlogopite,Phlogopite,True,0.2464,True
-Pigeonite HS199.1B,Pigeonite,Pigeonite,False,0.0105,True
-Pigeonite HS199.2B,Pigeonite,Pigeonite,False,0.0135,True
-Pigeonite HS199.3B,Pigeonite,Pigeonite,False,0.0355,True
-Pigeonite HS199.4B,Pigeonite,Pigeonite,True,0.0546,True
-Pyrolusite HS138.3B,Pyrolusite,Pyrolusite,False,0.0062,True
-Pyroxene HS119.1B,Pyroxene,Pyroxene,False,0.0136,True
-Pyroxene HS119.2B,Pyroxene,Pyroxene,True,0.0442,True
-Pyroxene HS119.3B,Pyroxene,Pyroxene,True,0.082,True
-Pyroxene HS119.4B,Pyroxene,Pyroxene,True,0.1172,True
-Pyrrhotite HS269.1B,Pyrrhotite,Pyrrhotite,False,0.011,True
-Pyrrhotite HS269.2B,Pyrrhotite,Pyrrhotite,False,0.0044,True
-Pyrrhotite HS269.3B,Pyrrhotite,Pyrrhotite,False,0.0111,True
-Pyrrhotite HS269.4B,Pyrrhotite,Pyrrhotite,False,0.0226,True
-Quartz HS32.1B,Quartz,Quartz,False,0.0183,True
-Quartz HS32.2B,Quartz,Quartz,False,0.0089,True
-Quartz HS32.3B,Quartz,Quartz,False,0.0089,True
-Rhodochrosite HS338.6,Rhodochrosite,Rhodochrosite,True,0.5552,True
-Serpentine HS318.1B,Serpentine,Serpentine,False,0.0316,True
-Serpentine HS318.2B,Serpentine,Serpentine,True,0.1779,True
-Serpentine HS318.3B,Serpentine,Serpentine,True,0.4202,True
-Serpentine HS318.4B,Serpentine,Serpentine,True,0.4804,True
-Serpentine HS318.6,Serpentine,Serpentine,True,0.2737,True
-Serpentine HS8.1B,Serpentine,Serpentine,True,0.0495,True
-Serpentine HS8.2B,Serpentine,Serpentine,True,0.156,True
-Serpentine HS8.3B,Serpentine,Serpentine,True,0.2336,True
-Serpentine HS8.4B,Serpentine,Serpentine,True,0.2864,True
-Serpentine HS8.6,Serpentine,Serpentine,True,0.1201,True
-Siderite HS271.1B,Siderite,Siderite,False,0.0129,True
-Siderite HS271.2B,Siderite,Siderite,False,0.0346,True
-Siderite HS271.3B,Siderite,Siderite,True,0.1237,True
-Siderite HS271.3B,Siderite,Siderite,True,0.1272,True
-Siderite HS271.4B,Siderite,Siderite,True,0.1834,True
-Sphalerite HS136.6,Sphalerite,Sphalerite,False,0.0166,True
-Spodumene HS210.1B,Spodumene,Spodumene,False,0.0109,True
-Spodumene HS210.2B,Spodumene,Spodumene,True,0.0465,True
-Spodumene HS210.3B,Spodumene,Spodumene,True,0.0611,True
-Spodumene HS210.4B,Spodumene,Spodumene,True,0.0993,True
-Staurolite HS188.1B,Staurolite,Staurolite,False,0.0117,True
-Staurolite HS188.2B,Staurolite,Staurolite,False,0.0165,True
-Staurolite HS188.3B,Staurolite,Staurolite,False,0.0328,True
-Staurolite HS188.4B,Staurolite,Staurolite,False,0.023,True
-Strontianite HS272.1B,Strontianite,Strontianite,True,0.0591,True
-Strontianite HS272.2B,Strontianite,Strontianite,True,0.126,True
-Strontianite HS272.3B,Strontianite,Strontianite,True,0.2947,True
-Strontianite HS272.4B,Strontianite,Strontianite,True,0.4803,True
-Talc GDS23,Talc,Talc,True,0.5872,True
-Talc HS21.1B,Talc,Talc,True,0.2827,True
-Talc HS21.2B,Talc,Talc,True,0.3413,True
-Talc HS21.3B,Talc,Talc,True,0.4264,True
-Talc HS21.4B,Talc,Talc,True,0.6157,True
-Thenardite HS450.1B,Thenardite,Thenardite,False,0.0149,True
-Thenardite HS450.2B,Thenardite,Thenardite,False,0.0073,True
-Thenardite HS450.3B,Thenardite,Thenardite,False,0.006,True
-Topaz HS184.1B,Topaz,Topaz,True,0.1465,True
-Topaz HS184.1B,Topaz,Topaz,True,0.1234,True
-Topaz HS184.2B,Topaz,Topaz,True,0.2559,True
-Topaz HS184.3B,Topaz,Topaz,True,0.4314,True
-Topaz HS184.3B,Topaz,Topaz,True,0.4393,True
-Topaz HS184.4B,Topaz,Topaz,True,0.5147,True
-Topaz HS184.4B,Topaz,Topaz,True,0.5308,True
-Tremolite HS18.1B,Tremolite,Tremolite,True,0.1353,True
-Tremolite HS18.2B,Tremolite,Tremolite,True,0.2425,True
-Tremolite HS18.3B,Tremolite,Tremolite,True,0.4109,True
-Tremolite HS18.4B,Tremolite,Tremolite,True,0.5956,True
-Ulexite HS441.1B,Ulexite,Ulexite,True,0.1334,True
-Ulexite HS441.2B,Ulexite,Ulexite,True,0.2054,True
-Ulexite HS441.3B,Ulexite,Ulexite,True,0.3437,True
-Ulexite HS441.4B,Ulexite,Ulexite,True,0.1651,True
-Uralite HS345.1B,Uralite,Uralite,True,0.0665,True
-Uralite HS345.2B,Uralite,Uralite,True,0.1377,True
-Uralite HS345.3B,Uralite,Uralite,True,0.2143,True
-Uralite HS345.4B,Uralite,Uralite,True,0.3178,True
-Uralite HS345.6,Uralite,Uralite,True,0.255,True
-Witherite HS273.1B,Witherite,Witherite,True,0.0808,True
-Witherite HS273.2B,Witherite,Witherite,True,0.1598,True
-Witherite HS273.3B,Witherite,Witherite,True,0.3033,True
-Witherite HS273.4B,Witherite,Witherite,True,0.5563,True
-Wollastonite HS348.1B,Wollastonite,Wollastonite,False,0.0105,True
-Wollastonite HS348.2B,Wollastonite,Wollastonite,False,0.012,True
-Wollastonite HS348.3B,Wollastonite,Wollastonite,False,0.0122,True
-Xenotime GDS966 Iveland REE,Xenotime,Xenotime,False,0.0379,True
-Zoisite HS347.1B,Zoisite,Zoisite,True,0.0498,True
-Zoisite HS347.2B,Zoisite,Zoisite,True,0.1121,True
-Zoisite HS347.3B,Zoisite,Zoisite,True,0.1693,True
-Zoisite HS347.4B,Zoisite,Zoisite,True,0.2659,True
-Zoisite HS347.6,Zoisite,Zoisite,True,0.4487,True
+spectrum,origin,mineral,found,diagnostic,swir_depth,correct
+Actinolite HS116.1B,splib07a ASD,Actinolite,Actinolite,True,0.1312,True
+Actinolite HS116.2B,splib07a ASD,Actinolite,Actinolite,True,0.2442,True
+Actinolite HS116.3B,splib07a ASD,Actinolite,Actinolite,True,0.4171,True
+Actinolite HS116.4B,splib07a ASD,Actinolite,Actinolite,True,0.5566,True
+Actinolite HS22.1B,splib07a ASD,Actinolite,Actinolite,True,0.1113,True
+Actinolite HS22.2B,splib07a ASD,Actinolite,Actinolite,True,0.1937,True
+Actinolite HS22.3B,splib07a ASD,Actinolite,Actinolite,True,0.3629,True
+Actinolite HS22.4B,splib07a ASD,Actinolite,Actinolite,True,0.4626,True
+Actinolite HS315.1B,splib07a ASD,Actinolite,Actinolite,True,0.1319,True
+Actinolite HS315.2B,splib07a ASD,Actinolite,Actinolite,True,0.2383,True
+Actinolite HS315.4B,splib07a ASD,Actinolite,Actinolite,True,0.5379,True
+Allanite HS293.1B,splib07a ASD,Allanite,Allanite,False,0.0117,True
+Allanite HS293.2B,splib07a ASD,Allanite,Allanite,False,0.0221,True
+Allanite HS293.3B,splib07a ASD,Allanite,Allanite,False,0.0289,True
+Allanite HS293.4B,splib07a ASD,Allanite,Allanite,True,0.0457,True
+Allanite HS293.6,splib07a ASD,Allanite,Allanite,False,0.0102,True
+Allanite_REE crystal WS532,splib07a ASD,Allanite,Allanite,False,0.0128,True
+Alunite HS295.1B,splib07a ASD,Alunite,Alunite,True,0.2841,True
+Alunite HS295.3B,splib07a ASD,Alunite,Alunite,True,0.715,True
+Alunite HS295.3B,splib07a ASD,Alunite,Alunite,True,0.6932,True
+Alunite HS295.4B,splib07a ASD,Alunite,Alunite,True,0.6768,True
+Alunite HS295.6,splib07a ASD,Alunite,Alunite,True,0.5747,True
+Alunite HS295,splib07a ASD,Alunite,Alunite,True,0.2745,True
+Ancylite_REE WS321 Darby MT,splib07a ASD,Ancylite,Ancylite,True,0.1376,True
+Andesine HS142.1B,splib07a ASD,Andesine,Andesine,False,0.0135,True
+Andesine HS142.2B,splib07a ASD,Andesine,Andesine,False,0.0132,True
+Andesine HS142.3B,splib07a ASD,Andesine,Andesine,False,0.019,True
+Andesine HS142.4B,splib07a ASD,Andesine,Andesine,False,0.0211,True
+Anthophyllite HS286.1B,splib07a ASD,Anthophyllite,Anthophyllite,True,0.1297,True
+Anthophyllite HS286.2B,splib07a ASD,Anthophyllite,Anthophyllite,True,0.2194,True
+Anthophyllite HS286.3B,splib07a ASD,Anthophyllite,Anthophyllite,True,0.3086,True
+Anthophyllite HS286.4B,splib07a ASD,Anthophyllite,Anthophyllite,True,0.3855,True
+Aragonite GDS1073,splib07a ASD,Aragonite,Aragonite,True,0.0547,True
+Arsenopyrite HS262.1B,splib07a ASD,Arsenopyrite,Arsenopyrite,False,0.0155,True
+Arsenopyrite HS262.2B,splib07a ASD,Arsenopyrite,Arsenopyrite,False,0.0085,True
+Arsenopyrite HS262.3B,splib07a ASD,Arsenopyrite,Arsenopyrite,False,0.0181,True
+Arsenopyrite HS262.4B,splib07a ASD,Arsenopyrite,Arsenopyrite,False,0.0184,True
+Axinite HS342.1B,splib07a ASD,Axinite,Axinite,True,0.1571,True
+Axinite HS342.2B,splib07a ASD,Axinite,Axinite,True,0.2922,True
+Axinite HS342.3B,splib07a ASD,Axinite,Axinite,True,0.5381,True
+Axinite HS342.4B,splib07a ASD,Axinite,Axinite,True,0.4114,True
+Axinite HS342.6,splib07a ASD,Axinite,Axinite,True,0.0934,True
+Beidellite GDS124,splib07a ASD,Beidellite,Beidellite,True,0.2165,True
+Beryl HS180.1B,splib07a ASD,Beryl,Beryl,False,0.0095,True
+Beryl HS180.2B,splib07a ASD,Beryl,Beryl,False,0.0143,True
+Beryl HS180.3B,splib07a ASD,Beryl,Beryl,False,0.0253,True
+Beryl HS180.4B,splib07a ASD,Beryl,Beryl,True,0.0459,True
+Beryl HS180.6,splib07a ASD,Beryl,Beryl,True,0.0814,True
+Bronzite HS9.1B,splib07a ASD,Bronzite,Bronzite,False,0.0056,True
+Bronzite HS9.2B,splib07a ASD,Bronzite,Bronzite,False,0.021,True
+Bronzite HS9.3B,splib07a ASD,Bronzite,Bronzite,False,0.0214,True
+Bronzite HS9.4B,splib07a ASD,Bronzite,Bronzite,False,0.0327,True
+Brookite HS443.2B,splib07a ASD,Brookite,Brookite,False,0.0101,True
+Brookite HS443.6,splib07a ASD,Brookite,Brookite,False,0.0231,True
+Brucite HS247.1B,splib07a ASD,Brucite,Brucite,True,0.1728,True
+Brucite HS247.2B,splib07a ASD,Brucite,Brucite,True,0.2628,True
+Brucite HS247.3B,splib07a ASD,Brucite,Brucite,True,0.4471,True
+Brucite HS247.4B,splib07a ASD,Brucite,Brucite,True,0.5136,True
+Calcite WS272,splib07a ASD,Calcite,Calcite,True,0.1757,True
+Carbon_Black GDS68,splib07a ASD,Carbon,Carbon,False,0.0114,True
+Carnallite HS430.1B,splib07a ASD,Carnallite,Carnallite,True,0.2811,True
+Carnallite HS430.2B,splib07a ASD,Carnallite,Carnallite,True,0.2077,True
+Carnallite HS430.3B,splib07a ASD,Carnallite,Carnallite,True,0.2518,True
+Carnallite HS430.4B,splib07a ASD,Carnallite,Carnallite,True,0.2799,True
+Carnallite HS430.6,splib07a ASD,Carnallite,Carnallite,True,0.1954,True
+Cassiterite HS279.1B,splib07a ASD,Cassiterite,Cassiterite,False,0.0085,True
+Cassiterite HS279.2B,splib07a ASD,Cassiterite,Cassiterite,False,0.0102,True
+Cassiterite HS279.3B,splib07a ASD,Cassiterite,Cassiterite,False,0.0109,True
+Cassiterite HS279.4B,splib07a ASD,Cassiterite,Cassiterite,False,0.0181,True
+Chalcopyrite HS431.1B,splib07a ASD,Chalcopyrite,Chalcopyrite,False,0.0069,True
+Chalcopyrite HS431.2B,splib07a ASD,Chalcopyrite,Chalcopyrite,False,0.0084,True
+Chalcopyrite HS431.3B,splib07a ASD,Chalcopyrite,Chalcopyrite,False,0.0091,True
+Chalcopyrite HS431.4B,splib07a ASD,Chalcopyrite,Chalcopyrite,False,0.01,True
+Chlorapatite WS423,splib07a ASD,Chlorapatite,Chlorapatite,True,0.105,True
+Chlorite HS179.1B,splib07a ASD,Chlorite,Chlorite,True,0.1306,True
+Chlorite HS179.2B,splib07a ASD,Chlorite,Chlorite,True,0.1674,True
+Chlorite HS179.3B,splib07a ASD,Chlorite,Chlorite,True,0.2588,True
+Chlorite HS179.4B,splib07a ASD,Chlorite,Chlorite,True,0.3266,True
+Chlorite HS179.6,splib07a ASD,Chlorite,Chlorite,True,0.3579,True
+Chromite HS281.1B,splib07a ASD,Chromite,Chromite,True,0.0995,True
+Chromite HS281.2B,splib07a ASD,Chromite,Chromite,True,0.0802,True
+Chromite HS281.3B,splib07a ASD,Chromite,Chromite,True,0.1911,True
+Chromite HS281.4B,splib07a ASD,Chromite,Chromite,True,0.1783,True
+Chrysocolla HS297.1B,splib07a ASD,Chrysocolla,Chrysocolla,True,0.1067,True
+Chrysocolla HS297.2B,splib07a ASD,Chrysocolla,Chrysocolla,True,0.1677,True
+Chrysocolla HS297.3B,splib07a ASD,Chrysocolla,Chrysocolla,True,0.3331,True
+Chrysocolla HS297.4B,splib07a ASD,Chrysocolla,Chrysocolla,True,0.4241,True
+Chrysotile HS323.1B,splib07a ASD,Chrysotile,Chrysotile,True,0.1474,True
+Corundum HS283.1B,splib07a ASD,Corundum,Corundum,False,0.0132,True
+Corundum HS283.2B,splib07a ASD,Corundum,Corundum,False,0.013,True
+Corundum HS283.4B,splib07a ASD,Corundum,Corundum,False,0.0244,True
+Cummingtonite HS294.1B,splib07a ASD,Cummingtonite,Cummingtonite,False,0.0143,True
+Cummingtonite HS294.2B,splib07a ASD,Cummingtonite,Cummingtonite,True,0.0404,True
+Cummingtonite HS294.3B,splib07a ASD,Cummingtonite,Cummingtonite,True,0.0725,True
+Cummingtonite HS294.4B,splib07a ASD,Cummingtonite,Cummingtonite,True,0.0626,True
+Cummingtonite HS294.6,splib07a ASD,Cummingtonite,Cummingtonite,False,0.0207,True
+Cuprite HS127.2B,splib07a ASD,Cuprite,Cuprite,False,0.0138,True
+Cuprite HS127.3B,splib07a ASD,Cuprite,Cuprite,False,0.0278,True
+Cuprite HS127.4B,splib07a ASD,Cuprite,Cuprite,False,0.0354,True
+Datolite HS442.1B,splib07a ASD,Datolite,Datolite,True,0.2194,True
+Datolite HS442.2B,splib07a ASD,Datolite,Datolite,True,0.3721,True
+Datolite HS442.4B,splib07a ASD,Datolite,Datolite,True,0.6203,True
+Diaspore HS416.1B,splib07a ASD,Diaspore,Diaspore,False,0.0136,True
+Diaspore HS416.2B,splib07a ASD,Diaspore,Diaspore,False,0.0198,True
+Diaspore HS416.3B,splib07a ASD,Diaspore,Diaspore,False,0.0225,True
+Diaspore HS416.4B,splib07a ASD,Diaspore,Diaspore,False,0.0262,True
+Diaspore HS416.6,splib07a ASD,Diaspore,Diaspore,False,0.0207,True
+Dickite NMNH106242,splib07a ASD,Dickite,Dickite,True,0.4581,True
+Dolomite HS102.1B,splib07a ASD,Dolomite,Dolomite,True,0.0471,True
+Dolomite HS102.3B,splib07a ASD,Dolomite,Dolomite,True,0.2994,True
+Dolomite HS102.4B,splib07a ASD,Dolomite,Dolomite,True,0.3656,True
+Forsterite_REE AZ-01 ASU,splib07a ASD,Forsterite,Forsterite,False,0.0092,True
+Galena HS37.3,splib07a ASD,Galena,Galena,False,0.0314,True
+Gibbsite HS423.1B,splib07a ASD,Gibbsite,Gibbsite,True,0.352,True
+Gibbsite HS423.2B,splib07a ASD,Gibbsite,Gibbsite,True,0.4337,True
+Gibbsite HS423.3B,splib07a ASD,Gibbsite,Gibbsite,True,0.7127,True
+Gibbsite HS423.4B,splib07a ASD,Gibbsite,Gibbsite,True,0.5513,True
+Gibbsite HS423.6,splib07a ASD,Gibbsite,Gibbsite,True,0.3547,True
+Glauconite HS313.1B,splib07a ASD,Glauconite,Glauconite,True,0.0472,True
+Glauconite HS313.3B,splib07a ASD,Glauconite,Glauconite,True,0.1879,True
+Glauconite HS313.4B,splib07a ASD,Glauconite,Glauconite,True,0.2346,True
+Glauconite HS313.6,splib07a ASD,Glauconite,Glauconite,True,0.2246,True
+Glaucophane HS426.1B,splib07a ASD,Glaucophane,Glaucophane,True,0.137,True
+Glaucophane HS426.2B,splib07a ASD,Glaucophane,Glaucophane,True,0.238,True
+Glaucophane HS426.3B,splib07a ASD,Glaucophane,Glaucophane,True,0.4577,True
+Glaucophane HS426.4B,splib07a ASD,Glaucophane,Glaucophane,True,0.5319,True
+Glaucophane HS426.6,splib07a ASD,Glaucophane,Glaucophane,True,0.3786,True
+Goethite GDS134,splib07a ASD,Goethite,Goethite,True,0.0475,True
+Halite HS433.1B,splib07a ASD,Halite,Halite,False,0.0082,True
+Halite HS433.2B,splib07a ASD,Halite,Halite,False,0.0096,True
+Halite HS433.3B,splib07a ASD,Halite,Halite,False,0.0072,True
+Halite HS433.4B,splib07a ASD,Halite,Halite,False,0.0068,True
+Halite HS433.6,splib07a ASD,Halite,Halite,False,0.0062,True
+Halloysite NMNH106237,splib07a ASD,Halloysite,Halloysite,True,0.5518,True
+Hedenbergite HS10.1B,splib07a ASD,Hedenbergite,Hedenbergite,False,0.0164,True
+Hedenbergite HS10.2B,splib07a ASD,Hedenbergite,Hedenbergite,False,0.0305,True
+Hedenbergite HS10.3B,splib07a ASD,Hedenbergite,Hedenbergite,True,0.052,True
+Hedenbergite HS10.4B,splib07a ASD,Hedenbergite,Hedenbergite,True,0.0622,True
+Hematite HS45.3,splib07a ASD,Hematite,Hematite,False,0.0124,True
+Hornblende HS16.2B,splib07a ASD,Hornblende,Hornblende,True,0.0754,True
+Hornblende HS16.3B,splib07a ASD,Hornblende,Hornblende,True,0.1903,True
+Hornblende HS16.4B,splib07a ASD,Hornblende,Hornblende,True,0.2655,True
+Hornblende HS16.6,splib07a ASD,Hornblende,Hornblende,True,0.1227,True
+Hornblende HS177.1B,splib07a ASD,Hornblende,Hornblende,True,0.0409,True
+Hornblende HS177.3B,splib07a ASD,Hornblende,Hornblende,True,0.1961,True
+Hornblende HS177.4B,splib07a ASD,Hornblende,Hornblende,True,0.2784,True
+Hornblende HS177.6,splib07a ASD,Hornblende,Hornblende,True,0.0935,True
+Ilmenite HS231.2B,splib07a ASD,Ilmenite,Ilmenite,False,0.0073,True
+Ilmenite HS231.3B,splib07a ASD,Ilmenite,Ilmenite,False,0.0086,True
+Ilmenite HS231.4B,splib07a ASD,Ilmenite,Ilmenite,False,0.0089,True
+Jadeite HS343.1B,splib07a ASD,Jadeite,Jadeite,False,0.0129,True
+Jadeite HS343.2B,splib07a ASD,Jadeite,Jadeite,False,0.0117,True
+Jadeite HS343.3B,splib07a ASD,Jadeite,Jadeite,False,0.0076,True
+Jadeite HS343.4B,splib07a ASD,Jadeite,Jadeite,False,0.0096,True
+Jadeite HS343.6,splib07a ASD,Jadeite,Jadeite,False,0.0058,True
+Kaolinite CM9,splib07a ASD,Kaolinite,Kaolinite,True,0.3682,True
+Karpatite GDS978,splib07a ASD,Karpatite,Karpatite,True,0.3865,True
+Knebelite HS419.1B,splib07a ASD,Knebelite,Knebelite,False,0.0104,True
+Knebelite HS419.2B,splib07a ASD,Knebelite,Knebelite,False,0.0212,True
+Knebelite HS419.3B,splib07a ASD,Knebelite,Knebelite,True,0.0483,True
+Knebelite HS419.4B,splib07a ASD,Knebelite,Knebelite,True,0.1021,True
+Knebelite HS419.6,splib07a ASD,Knebelite,Knebelite,True,0.151,True
+Labradorite HS17.1B,splib07a ASD,Labradorite,Labradorite,False,0.0109,True
+Labradorite HS17.2B,splib07a ASD,Labradorite,Labradorite,False,0.0089,True
+Labradorite HS17.3B,splib07a ASD,Labradorite,Labradorite,False,0.011,True
+Labradorite HS17.4B,splib07a ASD,Labradorite,Labradorite,False,0.0084,True
+Lazurite HS418.1B,splib07a ASD,Lazurite,Lazurite,False,0.0066,True
+Lazurite HS418.2B,splib07a ASD,Lazurite,Lazurite,False,0.0085,True
+Lazurite HS418.3B,splib07a ASD,Lazurite,Lazurite,False,0.0075,True
+Lazurite HS418.4B,splib07a ASD,Lazurite,Lazurite,False,0.0095,True
+Lepidolite HS167.1B,splib07a ASD,Lepidolite,Lepidolite,True,0.0878,True
+Lepidolite HS167.2B,splib07a ASD,Lepidolite,Lepidolite,True,0.1339,True
+Lepidolite HS167.3B,splib07a ASD,Lepidolite,Lepidolite,True,0.2761,True
+Lepidolite HS167.4B,splib07a ASD,Lepidolite,Lepidolite,True,0.4724,True
+Lepidolite HS167.6,splib07a ASD,Lepidolite,Lepidolite,True,0.5938,True
+Magnetite HS195.1B,splib07a ASD,Magnetite,Magnetite,False,0.005,True
+Magnetite HS195.2B,splib07a ASD,Magnetite,Magnetite,False,0.0089,True
+Magnetite HS195.3B,splib07a ASD,Magnetite,Magnetite,False,0.0121,True
+Magnetite HS195.4B,splib07a ASD,Magnetite,Magnetite,False,0.0056,True
+Magnetite HS78.1B,splib07a ASD,Magnetite,Magnetite,False,0.0096,True
+Magnetite HS78.2B,splib07a ASD,Magnetite,Magnetite,False,0.005,True
+Magnetite HS78.3B,splib07a ASD,Magnetite,Magnetite,False,0.0059,True
+Magnetite HS78.4B,splib07a ASD,Magnetite,Magnetite,False,0.0082,True
+Malachite HS254.1B,splib07a ASD,Malachite,Malachite,True,0.1767,True
+Malachite HS254.2B,splib07a ASD,Malachite,Malachite,True,0.2405,True
+Malachite HS254.3B,splib07a ASD,Malachite,Malachite,True,0.3404,True
+Malachite HS254.4B,splib07a ASD,Malachite,Malachite,True,0.3021,True
+Monazite HS255.1B,splib07a ASD,Monazite,Monazite,False,0.0141,True
+Monazite HS255.2B,splib07a ASD,Monazite,Monazite,False,0.0252,True
+Monazite HS255.3B,splib07a ASD,Monazite,Monazite,True,0.0626,True
+Monazite HS255.4B,splib07a ASD,Monazite,Monazite,True,0.0975,True
+Monticellite HS339.1B,splib07a ASD,Monticellite,Monticellite,False,0.0082,True
+Monticellite HS339.2B,splib07a ASD,Monticellite,Monticellite,False,0.0093,True
+Monticellite HS339.3B,splib07a ASD,Monticellite,Monticellite,False,0.0108,True
+Monticellite HS339.4B,splib07a ASD,Monticellite,Monticellite,False,0.0151,True
+Muscovite HS146.1B,splib07a ASD,Muscovite,Muscovite,True,0.2024,True
+Muscovite HS146.3B,splib07a ASD,Muscovite,Muscovite,True,0.3453,True
+Muscovite HS146.4B,splib07a ASD,Muscovite,Muscovite,True,0.3461,True
+Nepheline HS19.1B,splib07a ASD,Nepheline,Nepheline,False,0.0075,True
+Nephrite HS296.1B,splib07a ASD,Nephrite,Nephrite,True,0.0604,True
+Nephrite HS296.3B,splib07a ASD,Nephrite,Nephrite,True,0.3376,True
+Nephrite HS296.4B,splib07a ASD,Nephrite,Nephrite,True,0.3159,True
+Olivine HS420.1B,splib07a ASD,Olivine,Olivine,False,0.0203,True
+Olivine HS420.2B,splib07a ASD,Olivine,Olivine,False,0.0181,True
+Olivine HS420.3B,splib07a ASD,Olivine,Olivine,False,0.0208,True
+Olivine HS420.4B,splib07a ASD,Olivine,Olivine,False,0.0234,True
+Perthite HS415.1B,splib07a ASD,Perthite,Perthite,False,0.0257,True
+Perthite HS415.2B,splib07a ASD,Perthite,Perthite,False,0.0129,True
+Perthite HS415.3B,splib07a ASD,Perthite,Perthite,False,0.0248,True
+Perthite HS415.4B,splib07a ASD,Perthite,Perthite,True,0.0408,True
+Perthite HS415.6,splib07a ASD,Perthite,Perthite,True,0.0695,True
+Phlogopite HS23.1B,splib07a ASD,Phlogopite,Phlogopite,True,0.1311,True
+Phlogopite HS23.2B,splib07a ASD,Phlogopite,Phlogopite,True,0.203,True
+Phlogopite HS23.3B,splib07a ASD,Phlogopite,Phlogopite,True,0.2491,True
+Phlogopite HS23.4B,splib07a ASD,Phlogopite,Phlogopite,True,0.2439,True
+Pigeonite HS199.1B,splib07a ASD,Pigeonite,Pigeonite,False,0.0081,True
+Pigeonite HS199.2B,splib07a ASD,Pigeonite,Pigeonite,False,0.0114,True
+Pigeonite HS199.3B,splib07a ASD,Pigeonite,Pigeonite,False,0.04,True
+Pigeonite HS199.4B,splib07a ASD,Pigeonite,Pigeonite,True,0.0557,True
+Psilomelane HS139.1B,splib07a ASD,Psilomelane,Psilomelane,False,0.0082,True
+Psilomelane HS139.2B,splib07a ASD,Psilomelane,Psilomelane,False,0.0053,True
+Psilomelane HS139.3B,splib07a ASD,Psilomelane,Psilomelane,False,0.0095,True
+Psilomelane HS139.4B,splib07a ASD,Psilomelane,Psilomelane,False,0.0094,True
+Pyrolusite HS138.3B,splib07a ASD,Pyrolusite,Pyrolusite,False,0.0095,True
+Pyroxene HS119.1B,splib07a ASD,Pyroxene,Pyroxene,False,0.0115,True
+Pyroxene HS119.2B,splib07a ASD,Pyroxene,Pyroxene,True,0.0449,True
+Pyroxene HS119.3B,splib07a ASD,Pyroxene,Pyroxene,True,0.0809,True
+Pyroxene HS119.4B,splib07a ASD,Pyroxene,Pyroxene,True,0.1121,True
+Pyrrhotite HS269.1B,splib07a ASD,Pyrrhotite,Pyrrhotite,False,0.0057,True
+Pyrrhotite HS269.2B,splib07a ASD,Pyrrhotite,Pyrrhotite,False,0.0097,True
+Pyrrhotite HS269.3B,splib07a ASD,Pyrrhotite,Pyrrhotite,False,0.0111,True
+Pyrrhotite HS269.4B,splib07a ASD,Pyrrhotite,Pyrrhotite,False,0.0212,True
+Quartz HS32.1B,splib07a ASD,Quartz,Quartz,False,0.0143,True
+Quartz HS32.2B,splib07a ASD,Quartz,Quartz,False,0.0106,True
+Quartz HS32.3B,splib07a ASD,Quartz,Quartz,False,0.0162,True
+Rhodochrosite HS338.6,splib07a ASD,Rhodochrosite,Rhodochrosite,True,0.5543,True
+Serpentine HS318.1B,splib07a ASD,Serpentine,Serpentine,False,0.0263,True
+Serpentine HS318.2B,splib07a ASD,Serpentine,Serpentine,True,0.1763,True
+Serpentine HS318.3B,splib07a ASD,Serpentine,Serpentine,True,0.4191,True
+Serpentine HS318.4B,splib07a ASD,Serpentine,Serpentine,True,0.4781,True
+Serpentine HS318.6,splib07a ASD,Serpentine,Serpentine,True,0.2761,True
+Serpentine HS8.1B,splib07a ASD,Serpentine,Serpentine,True,0.0478,True
+Serpentine HS8.2B,splib07a ASD,Serpentine,Serpentine,True,0.1589,True
+Serpentine HS8.3B,splib07a ASD,Serpentine,Serpentine,True,0.2333,True
+Serpentine HS8.4B,splib07a ASD,Serpentine,Serpentine,True,0.2857,True
+Serpentine HS8.6,splib07a ASD,Serpentine,Serpentine,True,0.1252,True
+Siderite HS271.1B,splib07a ASD,Siderite,Siderite,False,0.0118,True
+Siderite HS271.2B,splib07a ASD,Siderite,Siderite,False,0.0379,True
+Siderite HS271.3B,splib07a ASD,Siderite,Siderite,True,0.1262,True
+Siderite HS271.3B,splib07a ASD,Siderite,Siderite,True,0.1256,True
+Siderite HS271.4B,splib07a ASD,Siderite,Siderite,True,0.1839,True
+Sphalerite HS136.6,splib07a ASD,Sphalerite,Sphalerite,False,0.0204,True
+Spodumene HS210.1B,splib07a ASD,Spodumene,Spodumene,False,0.011,True
+Spodumene HS210.2B,splib07a ASD,Spodumene,Spodumene,True,0.0446,True
+Spodumene HS210.3B,splib07a ASD,Spodumene,Spodumene,True,0.0629,True
+Spodumene HS210.4B,splib07a ASD,Spodumene,Spodumene,True,0.0961,True
+Staurolite HS188.1B,splib07a ASD,Staurolite,Staurolite,False,0.0139,True
+Staurolite HS188.2B,splib07a ASD,Staurolite,Staurolite,False,0.0166,True
+Staurolite HS188.3B,splib07a ASD,Staurolite,Staurolite,False,0.0383,True
+Staurolite HS188.4B,splib07a ASD,Staurolite,Staurolite,False,0.0272,True
+Strontianite HS272.1B,splib07a ASD,Strontianite,Strontianite,True,0.0588,True
+Strontianite HS272.2B,splib07a ASD,Strontianite,Strontianite,True,0.1312,True
+Strontianite HS272.3B,splib07a ASD,Strontianite,Strontianite,True,0.2971,True
+Strontianite HS272.4B,splib07a ASD,Strontianite,Strontianite,True,0.4797,True
+Talc GDS23,splib07a ASD,Talc,Talc,True,0.5869,True
+Talc HS21.1B,splib07a ASD,Talc,Talc,True,0.2832,True
+Talc HS21.2B,splib07a ASD,Talc,Talc,True,0.3395,True
+Talc HS21.3B,splib07a ASD,Talc,Talc,True,0.4262,True
+Talc HS21.4B,splib07a ASD,Talc,Talc,True,0.6142,True
+Thenardite HS450.1B,splib07a ASD,Thenardite,Thenardite,False,0.011,True
+Thenardite HS450.2B,splib07a ASD,Thenardite,Thenardite,False,0.0062,True
+Thenardite HS450.3B,splib07a ASD,Thenardite,Thenardite,False,0.0076,True
+Thenardite HS450.4B,splib07a ASD,Thenardite,Thenardite,False,0.0095,True
+Topaz HS184.1B,splib07a ASD,Topaz,Topaz,True,0.1442,True
+Topaz HS184.1B,splib07a ASD,Topaz,Topaz,True,0.1248,True
+Topaz HS184.2B,splib07a ASD,Topaz,Topaz,True,0.2525,True
+Topaz HS184.3B,splib07a ASD,Topaz,Topaz,True,0.4306,True
+Topaz HS184.3B,splib07a ASD,Topaz,Topaz,True,0.4427,True
+Topaz HS184.4B,splib07a ASD,Topaz,Topaz,True,0.5135,True
+Topaz HS184.4B,splib07a ASD,Topaz,Topaz,True,0.5317,True
+Tremolite HS18.1B,splib07a ASD,Tremolite,Tremolite,True,0.1343,True
+Tremolite HS18.2B,splib07a ASD,Tremolite,Tremolite,True,0.2452,True
+Tremolite HS18.3B,splib07a ASD,Tremolite,Tremolite,True,0.4077,True
+Tremolite HS18.4B,splib07a ASD,Tremolite,Tremolite,True,0.5954,True
+Ulexite HS441.1B,splib07a ASD,Ulexite,Ulexite,True,0.1361,True
+Ulexite HS441.2B,splib07a ASD,Ulexite,Ulexite,True,0.2013,True
+Ulexite HS441.3B,splib07a ASD,Ulexite,Ulexite,True,0.3471,True
+Ulexite HS441.4B,splib07a ASD,Ulexite,Ulexite,True,0.1651,True
+Uralite HS345.1B,splib07a ASD,Uralite,Uralite,True,0.0661,True
+Uralite HS345.2B,splib07a ASD,Uralite,Uralite,True,0.1297,True
+Uralite HS345.3B,splib07a ASD,Uralite,Uralite,True,0.2167,True
+Uralite HS345.4B,splib07a ASD,Uralite,Uralite,True,0.3187,True
+Uralite HS345.6,splib07a ASD,Uralite,Uralite,True,0.2497,True
+Witherite HS273.1B,splib07a ASD,Witherite,Witherite,True,0.0806,True
+Witherite HS273.2B,splib07a ASD,Witherite,Witherite,True,0.1568,True
+Witherite HS273.3B,splib07a ASD,Witherite,Witherite,True,0.3026,True
+Witherite HS273.4B,splib07a ASD,Witherite,Witherite,True,0.5528,True
+Wollastonite HS348.1B,splib07a ASD,Wollastonite,Wollastonite,False,0.0092,True
+Wollastonite HS348.2B,splib07a ASD,Wollastonite,Wollastonite,False,0.0108,True
+Wollastonite HS348.3B,splib07a ASD,Wollastonite,Wollastonite,False,0.0098,True
+Wollastonite HS348.4B,splib07a ASD,Wollastonite,Wollastonite,False,0.014,True
+Xenotime GDS966 Iveland REE,splib07a ASD,Xenotime,Xenotime,True,0.0402,True
+Zoisite HS347.1B,splib07a ASD,Zoisite,Zoisite,True,0.0512,True
+Zoisite HS347.2B,splib07a ASD,Zoisite,Zoisite,True,0.1178,True
+Zoisite HS347.3B,splib07a ASD,Zoisite,Zoisite,True,0.1721,True
+Zoisite HS347.4B,splib07a ASD,Zoisite,Zoisite,True,0.2631,True
+Zoisite HS347.6,splib07a ASD,Zoisite,Zoisite,True,0.4489,True
+Acmite NMNH133746 Pyroxene,splib06a AVIRIS 2018,Acmite,Acmite,True,0.0866,True
+Adularia GDS57 Orthoclase,splib06a AVIRIS 2018,Adularia,Adularia,False,0.0095,True
+Albite GDS30 74-250um Plag,splib06a AVIRIS 2018,Albite,Albite,False,0.0121,True
+Albite HS324.3B Plagioclase,splib06a AVIRIS 2018,Albite,Albite,True,0.1062,True
+Albite HS66.3B Plagioclase,splib06a AVIRIS 2018,Albite,Albite,False,0.0285,True
+Albite HS143.3B Plagioclase,splib06a AVIRIS 2018,Albite,Albite,False,0.0309,True
+Almandine HS114.3B Garnet,splib06a AVIRIS 2018,Almandine,Almandine,True,0.1099,True
+Almandine WS475 Garnet,splib06a AVIRIS 2018,Almandine,Almandine,True,0.0645,True
+Almandine WS476 Garnet,splib06a AVIRIS 2018,Almandine,Almandine,True,0.0441,True
+Almandine WS477 Garnet,splib06a AVIRIS 2018,Almandine,Almandine,False,0.0247,True
+Almandine WS478 Garnet,splib06a AVIRIS 2018,Almandine,Almandine,True,0.052,True
+Almandine WS479 Garnet,splib06a AVIRIS 2018,Almandine,Almandine,True,0.0569,True
+Ammonio-Illite/Smectit GDS87,splib06a AVIRIS 2018,Ammonio-Illite/Smectit,Ammonio-Illite/Smectit,True,0.3009,True
+Ammonio-Jarosite SCR-NHJ,splib06a AVIRIS 2018,Ammonio-Jarosite,Ammonio-Jarosite,True,0.165,True
+Ammonio-Smectite GDS86,splib06a AVIRIS 2018,Ammonio-Smectite,Ammonio-Smectite,True,0.1852,True
+Amphibole NMNH78662,splib06a AVIRIS 2018,Amphibole,Amphibole,True,0.2242,True
+Analcime GDS1 Zeolite,splib06a AVIRIS 2018,Analcime,Analcime,False,0.0351,True
+Andalusite NMNHR17898,splib06a AVIRIS 2018,Andalusite,Andalusite,False,0.0394,True
+Andradite GDS12 Garnet,splib06a AVIRIS 2018,Andradite,Andradite,False,0.0265,True
+Andradite HS111.3B Garnet,splib06a AVIRIS 2018,Andradite,Andradite,True,0.0853,True
+Andradite NMNH113829 Garnet,splib06a AVIRIS 2018,Andradite,Andradite,True,0.0571,True
+Andradite WS474,splib06a AVIRIS 2018,Andradite,Andradite,False,0.0113,True
+Andradite WS487 Garnet,splib06a AVIRIS 2018,Andradite,Andradite,True,0.0719,True
+Andradite WS488 Garnet,splib06a AVIRIS 2018,Andradite,Andradite,False,0.021,True
+Anhydrite GDS42 <250um,splib06a AVIRIS 2018,Anhydrite,Anhydrite,False,0.0101,True
+Annite WS661 Biotite,splib06a AVIRIS 2018,Annite,Annite,False,0.0208,True
+Anorthite GDS28 Syn <74um,splib06a AVIRIS 2018,Anorthite,Anorthite,False,0.0141,True
+Anorthite HS201.3B Plagio,splib06a AVIRIS 2018,Anorthite,Anorthite,False,0.0148,True
+Anorthite HS349.3B Plagio,splib06a AVIRIS 2018,Anorthite,Anorthite,True,0.1258,True
+Antigorite NMNH17958,splib06a AVIRIS 2018,Antigorite,Antigorite,True,0.2979,True
+Antigorite NMNH96917.f <30u,splib06a AVIRIS 2018,Antigorite,Antigorite,True,0.1761,True
+Antigorite NMNH96917.e 32um,splib06a AVIRIS 2018,Antigorite,Antigorite,True,0.2253,True
+Antigorite NMNH96917.d 70um,splib06a AVIRIS 2018,Antigorite,Antigorite,True,0.2564,True
+Antigorite NMNH96917.c 120um,splib06a AVIRIS 2018,Antigorite,Antigorite,True,0.3801,True
+Antigorite NMNH96917.b 165u,splib06a AVIRIS 2018,Antigorite,Antigorite,True,0.4914,True
+Antigorite NMNH96917.a >250,splib06a AVIRIS 2018,Antigorite,Antigorite,True,0.5676,True
+Augite NMNH120049,splib06a AVIRIS 2018,Augite,Augite,True,0.1046,True
+Augite WS588 Pyroxene,splib06a AVIRIS 2018,Augite,Augite,False,0.0154,True
+Augite WS592 Pyroxene,splib06a AVIRIS 2018,Augite,Augite,True,0.1038,True
+Azurite WS316,splib06a AVIRIS 2018,Azurite,Azurite,True,0.5533,True
+Barite HS79.3B,splib06a AVIRIS 2018,Barite,Barite,False,0.0087,True
+Bassanite GDS145 (syn),splib06a AVIRIS 2018,Bassanite,Bassanite,False,0.0353,True
+Biotite HS28.3B,splib06a AVIRIS 2018,Biotite,Biotite,True,0.0649,True
+Biotite WS660,splib06a AVIRIS 2018,Biotite,Biotite,True,0.0548,True
+Bloedite GDS147,splib06a AVIRIS 2018,Bloedite,Bloedite,True,0.1653,True
+Buddingtonite GDS85 D-206,splib06a AVIRIS 2018,Buddingtonite,Buddingtonite,True,0.2608,True
+Buddingtonite NHB2301,splib06a AVIRIS 2018,Buddingtonite,Buddingtonite,True,0.1825,True
+Butlerite GDS25,splib06a AVIRIS 2018,Butlerite,Butlerite,True,0.0825,True
+Bytownite HS105.3B Plagio,splib06a AVIRIS 2018,Bytownite,Bytownite,False,0.0362,True
+Bytownite HS106.3B Plagio,splib06a AVIRIS 2018,Bytownite,Bytownite,False,0.0138,True
+Celestite HS251.3B Barite,splib06a AVIRIS 2018,Celestite,Celestite,False,0.0193,True
+Celsian HS200.3B,splib06a AVIRIS 2018,Celsian,Celsian,True,0.0623,True
+Chalcedony CU91-6A,splib06a AVIRIS 2018,Chalcedony,Chalcedony,True,0.1525,True
+Chert ANP90-6D (White),splib06a AVIRIS 2018,Chert,Chert,True,0.0972,True
+Cinnabar HS133.3B,splib06a AVIRIS 2018,Cinnabar,Cinnabar,True,0.0425,True
+Clinochlore GDS158 Flagst,splib06a AVIRIS 2018,Clinochlore,Clinochlore,True,0.3084,True
+Clinochlore GDS159,splib06a AVIRIS 2018,Clinochlore,Clinochlore,True,0.288,True
+Clinochlore NMNH83369,splib06a AVIRIS 2018,Clinochlore,Clinochlore,True,0.331,True
+Clinochlore_Fe GDS157,splib06a AVIRIS 2018,Clinochlore,Clinochlore,True,0.2245,True
+Clinochlore_Fe GDS157.b,splib06a AVIRIS 2018,Clinochlore,Clinochlore,True,0.25,True
+Clinochlore_Fe SC-CCa-1.a,splib06a AVIRIS 2018,Clinochlore,Clinochlore,True,0.3083,True
+Clinochlore_Fe SC-CCa-1.b,splib06a AVIRIS 2018,Clinochlore,Clinochlore,True,0.2667,True
+Clinochlore_Fe SC-CCa-1.c,splib06a AVIRIS 2018,Clinochlore,Clinochlore,True,0.1424,True
+Clinoptilolite GDS152 Zeolit,splib06a AVIRIS 2018,Clinoptilolite,Clinoptilolite,False,0.0094,True
+Clinoptilolite GDS2 Zeolite,splib06a AVIRIS 2018,Clinoptilolite,Clinoptilolite,False,0.0049,True
+Clinozoisite HS299.2B,splib06a AVIRIS 2018,Clinozoisite,Clinozoisite,True,0.3799,True
+Clintonite NMNH126553,splib06a AVIRIS 2018,Clintonite,Clintonite,True,0.3492,True
+Colemanite GDS143,splib06a AVIRIS 2018,Colemanite,Colemanite,True,0.2614,True
+Cookeite CAr-1.a 104-150um,splib06a AVIRIS 2018,Cookeite,Cookeite,True,0.3732,True
+Cookeite CAr-1.b 60-104um,splib06a AVIRIS 2018,Cookeite,Cookeite,True,0.2923,True
+Cookeite CAr-1.c <30um,splib06a AVIRIS 2018,Cookeite,Cookeite,True,0.1072,True
+Copiapite GDS21,splib06a AVIRIS 2018,Copiapite,Copiapite,True,0.1294,True
+Coquimbite GDS22,splib06a AVIRIS 2018,Coquimbite,Coquimbite,True,0.0717,True
+Cordierite HS346.3B,splib06a AVIRIS 2018,Cordierite,Cordierite,True,0.1113,True
+Corrensite CorWa-1,splib06a AVIRIS 2018,Corrensite,Corrensite,True,0.0593,True
+Covellite HS477.2B,splib06a AVIRIS 2018,Covellite,Covellite,False,0.0311,True
+Cronstedtite M3542,splib06a AVIRIS 2018,Cronstedtite,Cronstedtite,True,0.1442,True
+Diopside HS15.3B Pyroxene,splib06a AVIRIS 2018,Diopside,Diopside,True,0.0522,True
+Diopside HS317.3B (Cr)Pyx,splib06a AVIRIS 2018,Diopside,Diopside,True,0.1766,True
+Diopside NMNHR18685 ~160 Pyx,splib06a AVIRIS 2018,Diopside,Diopside,True,0.0612,True
+"Dipyre BM1959,505.HLsp",splib06a AVIRIS 2018,Dipyre,Dipyre,True,0.0624,True
+Dumortierite HS190.3B,splib06a AVIRIS 2018,Dumortierite,Dumortierite,True,0.1458,True
+Elbaite NMNH94217-1.a 659,splib06a AVIRIS 2018,Elbaite,Elbaite,True,0.5281,True
+Elbaite NMNH94217-1.b 196,splib06a AVIRIS 2018,Elbaite,Elbaite,True,0.4315,True
+Elbaite NMNH94217-1.c <74,splib06a AVIRIS 2018,Elbaite,Elbaite,True,0.1944,True
+Endellite GDS16,splib06a AVIRIS 2018,Endellite,Endellite,True,0.4054,True
+Enstatite NMNH128288,splib06a AVIRIS 2018,Enstatite,Enstatite,True,0.0532,True
+Epidote BR93-33a,splib06a AVIRIS 2018,Epidote,Epidote,True,0.6981,True
+Epidote GDS26.a 75-200um,splib06a AVIRIS 2018,Epidote,Epidote,True,0.7353,True
+Epidote GDS26.b <75um,splib06a AVIRIS 2018,Epidote,Epidote,True,0.3972,True
+Epidote GDS301 75-150um,splib06a AVIRIS 2018,Epidote,Epidote,True,0.6694,True
+Epidote HS328.3B,splib06a AVIRIS 2018,Epidote,Epidote,True,0.5569,True
+Epsomite GDS149,splib06a AVIRIS 2018,Epsomite,Epsomite,True,0.355,True
+Eugsterite GDS140 Syn,splib06a AVIRIS 2018,Eugsterite,Eugsterite,False,0.0124,True
+Europium_Oxide GDS33,splib06a AVIRIS 2018,Europium,Europium,True,0.2028,True
+Fassaite HS118.3B,splib06a AVIRIS 2018,Fassaite,Fassaite,True,0.0719,True
+"Ferrihydrite GDS75 Syn, F6",splib06a AVIRIS 2018,Ferrihydrite,Ferrihydrite,False,0.0178,True
+Fluorapatite WS416,splib06a AVIRIS 2018,Fluorapatite,Fluorapatite,False,0.0106,True
+Gaylussite NMNH102876-2,splib06a AVIRIS 2018,Gaylussite,Gaylussite,True,0.0978,True
+Grossular HS113.3B-HCL Garnt,splib06a AVIRIS 2018,Grossular,Grossular,True,0.279,True
+Grossular NMNH155371 Garnet,splib06a AVIRIS 2018,Grossular,Grossular,True,0.0847,True
+Grossular WS483 Garnet,splib06a AVIRIS 2018,Grossular,Grossular,False,0.0194,True
+Grossular WS484 Garnet,splib06a AVIRIS 2018,Grossular,Grossular,False,0.0325,True
+Grossular WS485 Garnet,splib06a AVIRIS 2018,Grossular,Grossular,True,0.0522,True
+Gypsum HS333.3B (Selenite),splib06a AVIRIS 2018,Gypsum,Gypsum,True,0.2309,True
+Gypsum SU2202,splib06a AVIRIS 2018,Gypsum,Gypsum,True,0.1432,True
+Hectorite SHCa-1,splib06a AVIRIS 2018,Hectorite,Hectorite,True,0.0762,True
+Hectorite SHCa-1.Ac-B,splib06a AVIRIS 2018,Hectorite,Hectorite,True,0.1427,True
+Heulandite GDS3,splib06a AVIRIS 2018,Heulandite,Heulandite,True,0.0616,True
+Heulandite NMNH84534,splib06a AVIRIS 2018,Heulandite,Heulandite,True,0.0546,True
+Holmquistite HS291.3B,splib06a AVIRIS 2018,Holmquistite,Holmquistite,True,0.2126,True
+Howlite GDS155,splib06a AVIRIS 2018,Howlite,Howlite,True,0.3847,True
+Hydrogrossular NMNH120555,splib06a AVIRIS 2018,Hydrogrossular,Hydrogrossular,True,0.1963,True
+Hydroxyl-Apatite WS425,splib06a AVIRIS 2018,Hydroxyl-Apatite,Hydroxyl-Apatite,False,0.0123,True
+Hypersthene NMNHC2368,splib06a AVIRIS 2018,Hypersthene,Hypersthene,False,0.0096,True
+Hypersthene PYX02.a 12um,splib06a AVIRIS 2018,Hypersthene,Hypersthene,False,0.0252,True
+Hypersthene PYX02.b 120um,splib06a AVIRIS 2018,Hypersthene,Hypersthene,True,0.0711,True
+Hypersthene PYX02.c 180um,splib06a AVIRIS 2018,Hypersthene,Hypersthene,True,0.0968,True
+Hypersthene PYX02.d 23um,splib06a AVIRIS 2018,Hypersthene,Hypersthene,False,0.0336,True
+Hypersthene PYX02.e 34um,splib06a AVIRIS 2018,Hypersthene,Hypersthene,True,0.0421,True
+Hypersthene PYX02.f 60um,splib06a AVIRIS 2018,Hypersthene,Hypersthene,True,0.0478,True
+Hypersthene PYX02.g 7um,splib06a AVIRIS 2018,Hypersthene,Hypersthene,False,0.0313,True
+Hypersthene PYX02.h >250um,splib06a AVIRIS 2018,Hypersthene,Hypersthene,True,0.1099,True
+Illite GDS4 (Marblehead),splib06a AVIRIS 2018,Illite,Illite,True,0.2917,True
+Illite IL101 (2M2),splib06a AVIRIS 2018,Illite,Illite,True,0.2931,True
+Illite IL105 (1Md),splib06a AVIRIS 2018,Illite,Illite,True,0.0579,True
+Illite IMt-1.a,splib06a AVIRIS 2018,Illite,Illite,True,0.0912,True
+Illite IMt-1.b <2um,splib06a AVIRIS 2018,Illite,Illite,True,0.1202,True
+"Jarosite GDS100 Na,Sy 90C",splib06a AVIRIS 2018,Jarosite,Jarosite,True,0.1137,True
+"Jarosite GDS101 Na,Sy 200C",splib06a AVIRIS 2018,Jarosite,Jarosite,True,0.265,True
+Jarosite GDS24 Na,splib06a AVIRIS 2018,Jarosite,Jarosite,True,0.3453,True
+Jarosite GDS98 K 90C Syn,splib06a AVIRIS 2018,Jarosite,Jarosite,True,0.125,True
+Jarosite GDS99 K 200C Syn,splib06a AVIRIS 2018,Jarosite,Jarosite,True,0.3071,True
+Jarosite JR2501 (K),splib06a AVIRIS 2018,Jarosite,Jarosite,True,0.2028,True
+Jarosite NMNH95074-1 (Na),splib06a AVIRIS 2018,Jarosite,Jarosite,True,0.3358,True
+"Jarosite SJ-1 H3O,10-20%",splib06a AVIRIS 2018,Jarosite,Jarosite,True,0.1901,True
+Jarosite WS368 (Pb),splib06a AVIRIS 2018,Jarosite,Jarosite,True,0.0849,True
+Kainite NMNH83904,splib06a AVIRIS 2018,Kainite,Kainite,True,0.0976,True
+Kieserite KIEDE1.a coarse gr,splib06a AVIRIS 2018,Kieserite,Kieserite,True,0.3515,True
+Kieserite KIEDE1.b fine gr,splib06a AVIRIS 2018,Kieserite,Kieserite,True,0.3443,True
+Kieserite KIEDE1.a crse gr,splib06a AVIRIS 2018,Kieserite,Kieserite,True,0.3392,True
+Laumontite GDS5 Zeolite,splib06a AVIRIS 2018,Laumontite,Laumontite,True,0.0467,True
+Lepidocrosite GDS80 (Syn),splib06a AVIRIS 2018,Lepidocrosite,Lepidocrosite,False,0.0278,True
+Limonite HS41.3,splib06a AVIRIS 2018,Limonite,Limonite,True,0.0912,True
+Lizardite NMNHR4687.a 280,splib06a AVIRIS 2018,Lizardite,Lizardite,True,0.5585,True
+Lizardite NMNHR4687.b 165,splib06a AVIRIS 2018,Lizardite,Lizardite,True,0.5295,True
+Lizardite NMNHR4687.c 70,splib06a AVIRIS 2018,Lizardite,Lizardite,True,0.4542,True
+Lizardite NMNHR4687.d <30,splib06a AVIRIS 2018,Lizardite,Lizardite,True,0.2523,True
+Maghemite GDS81 Syn (M-3),splib06a AVIRIS 2018,Maghemite,Maghemite,False,0.0079,True
+Margarite GDS106,splib06a AVIRIS 2018,Margarite,Margarite,True,0.2708,True
+Marialite NMNH126018-2,splib06a AVIRIS 2018,Marialite,Marialite,True,0.0406,True
+Mascagnite GDS65.a (coar),splib06a AVIRIS 2018,Mascagnite,Mascagnite,True,0.6739,True
+Mascagnite GDS65.b (fr),splib06a AVIRIS 2018,Mascagnite,Mascagnite,True,0.5837,True
+Meionite WS700.HLsp,splib06a AVIRIS 2018,Meionite,Meionite,False,0.032,True
+Meionite WS701,splib06a AVIRIS 2018,Meionite,Meionite,True,0.043,True
+Microcline HS103.3B Feldspar,splib06a AVIRIS 2018,Microcline,Microcline,False,0.0379,True
+Microcline HS107.3B Feldspar,splib06a AVIRIS 2018,Microcline,Microcline,True,0.2235,True
+Microcline HS108.3B Feldspar,splib06a AVIRIS 2018,Microcline,Microcline,False,0.0147,True
+Microcline HS151.3B Feldspar,splib06a AVIRIS 2018,Microcline,Microcline,False,0.0155,True
+Microcline HS82.3B Feldspar,splib06a AVIRIS 2018,Microcline,Microcline,False,0.013,True
+Microcline NMNH135231 Fspar,splib06a AVIRIS 2018,Microcline,Microcline,False,0.016,True
+Mirabilite GDS150 Na2SO4,splib06a AVIRIS 2018,Mirabilite,Mirabilite,False,0.031,True
+"Mizzonite BM1931,12 Scapolte",splib06a AVIRIS 2018,Mizzonite,Mizzonite,True,0.1963,True
+Mizzonite HS350.3B HLSp Scap,splib06a AVIRIS 2018,Mizzonite,Mizzonite,True,0.0466,True
+Mizzonite HS351.3BS Scapolte,splib06a AVIRIS 2018,Mizzonite,Mizzonite,True,0.3976,True
+Mizzonite NMNH113775-1 Scap,splib06a AVIRIS 2018,Mizzonite,Mizzonite,False,0.0279,True
+Montmorillonite CM20,splib06a AVIRIS 2018,Montmorillonite,Montmorillonite,True,0.1807,True
+Montmorillonite CM26,splib06a AVIRIS 2018,Montmorillonite,Montmorillonite,True,0.2019,True
+Montmorillonite CM27,splib06a AVIRIS 2018,Montmorillonite,Montmorillonite,True,0.2141,True
+Montmorillonite SAz-1,splib06a AVIRIS 2018,Montmorillonite,Montmorillonite,True,0.1537,True
+Montmorillonite SCa-2.a,splib06a AVIRIS 2018,Montmorillonite,Montmorillonite,True,0.2039,True
+Montmorillonite SCa-2.b,splib06a AVIRIS 2018,Montmorillonite,Montmorillonite,True,0.1933,True
+Montmorillonite STx-1,splib06a AVIRIS 2018,Montmorillonite,Montmorillonite,True,0.1407,True
+Montmorillonite SWy-1,splib06a AVIRIS 2018,Montmorillonite,Montmorillonite,True,0.1713,True
+Mordenite GDS18,splib06a AVIRIS 2018,Mordenite,Mordenite,False,0.0178,True
+Mordenite+Clinopt. GDS151,splib06a AVIRIS 2018,Mordenite+Clinopt.,Mordenite+Clinopt.,False,0.0164,True
+Nacrite GDS88,splib06a AVIRIS 2018,Nacrite,Nacrite,True,0.3241,True
+Nanohematite BR93-34B2,splib06a AVIRIS 2018,Nanohematite,Nanohematite,True,0.3571,True
+Natrolite HS169.3B Zeolite,splib06a AVIRIS 2018,Natrolite,Natrolite,True,0.174,True
+Natrolite NMNH83380 Zeolite,splib06a AVIRIS 2018,Natrolite,Natrolite,True,0.0894,True
+Neodymium_Oxide GDS34,splib06a AVIRIS 2018,Neodymium,Neodymium,True,0.2137,True
+Nickeline HS264.3B,splib06a AVIRIS 2018,Nickeline,Nickeline,False,0.0172,True
+Niter GDS43 (K-Saltpeter),splib06a AVIRIS 2018,Niter,Niter,True,0.1081,True
+Nontronite NG-1.a,splib06a AVIRIS 2018,Nontronite,Nontronite,True,0.1593,True
+Nontronite NG-1.b <2um fr,splib06a AVIRIS 2018,Nontronite,Nontronite,True,0.2145,True
+Nontronite SWa-1.a,splib06a AVIRIS 2018,Nontronite,Nontronite,True,0.1223,True
+Nontronite SWa-1.b <2um,splib06a AVIRIS 2018,Nontronite,Nontronite,True,0.1658,True
+Oligoclase HS110.3B,splib06a AVIRIS 2018,Oligoclase,Oligoclase,False,0.037,True
+Opal TM8896 (Hyalite),splib06a AVIRIS 2018,Opal,Opal,True,0.1699,True
+Opal WS732,splib06a AVIRIS 2018,Opal,Opal,True,0.3279,True
+Orthoclase HS13.3B,splib06a AVIRIS 2018,Orthoclase,Orthoclase,True,0.0755,True
+Orthoclase NMNH113188,splib06a AVIRIS 2018,Orthoclase,Orthoclase,False,0.0137,True
+Orthoclase NMNH142137 Fe,splib06a AVIRIS 2018,Orthoclase,Orthoclase,False,0.0199,True
+Palygorskite CM46a Attapulg,splib06a AVIRIS 2018,Palygorskite,Palygorskite,True,0.0931,True
+Palygorskite PFL-1 Attapulg,splib06a AVIRIS 2018,Palygorskite,Palygorskite,True,0.0832,True
+Paragonite GDS109,splib06a AVIRIS 2018,Paragonite,Paragonite,True,0.3536,True
+Pectolite NMNH94865.a,splib06a AVIRIS 2018,Pectolite,Pectolite,True,0.1589,True
+Pectolite NMNH94865.b,splib06a AVIRIS 2018,Pectolite,Pectolite,True,0.0893,True
+Pinnoite NMNH123943,splib06a AVIRIS 2018,Pinnoite,Pinnoite,True,0.2502,True
+Pitch_Limonite GDS104 Cu,splib06a AVIRIS 2018,Pitch,Pitch,True,0.1346,True
+Polyhalite NMNH92669-4,splib06a AVIRIS 2018,Polyhalite,Polyhalite,True,0.2331,True
+Portlandite GDS525 Ca(OH)2,splib06a AVIRIS 2018,Portlandite,Portlandite,True,0.1964,True
+Praseodymium_Oxide GDS35,splib06a AVIRIS 2018,Praseodymium,Praseodymium,True,0.1529,True
+Prehnite GDS613.a <60um,splib06a AVIRIS 2018,Prehnite,Prehnite,True,0.2908,True
+Prehnite GDS613.b >60um,splib06a AVIRIS 2018,Prehnite,Prehnite,True,0.447,True
+Prochlorite SMR-14.a 115um,splib06a AVIRIS 2018,Prochlorite,Prochlorite,True,0.2658,True
+Prochlorite SMR-14.b 32um,splib06a AVIRIS 2018,Prochlorite,Prochlorite,True,0.199,True
+Prochlorite SMR-14.c <30um,splib06a AVIRIS 2018,Prochlorite,Prochlorite,True,0.0755,True
+Pyrite HS35.3,splib06a AVIRIS 2018,Pyrite,Pyrite,False,0.0252,True
+Pyrite S142-1,splib06a AVIRIS 2018,Pyrite,Pyrite,False,0.0238,True
+Pyrite S26-8,splib06a AVIRIS 2018,Pyrite,Pyrite,False,0.0316,True
+Pyrite S29-4,splib06a AVIRIS 2018,Pyrite,Pyrite,False,0.0182,True
+Pyrite S30,splib06a AVIRIS 2018,Pyrite,Pyrite,False,0.0271,True
+Pyrite GDS483.c 30-60um,splib06a AVIRIS 2018,Pyrite,Pyrite,True,0.0407,True
+Pyrophyllite PYS1A <850um,splib06a AVIRIS 2018,Pyrophyllite,Pyrophyllite,True,0.4014,True
+Pyrophyllite PYS1A fine gr,splib06a AVIRIS 2018,Pyrophyllite,Pyrophyllite,True,0.2954,True
+Pyrophyllite SU1421,splib06a AVIRIS 2018,Pyrophyllite,Pyrophyllite,True,0.3225,True
+Rectorite ISR202 (RAr-1),splib06a AVIRIS 2018,Rectorite,Rectorite,True,0.1324,True
+Rectorite RAr-1,splib06a AVIRIS 2018,Rectorite,Rectorite,True,0.0822,True
+Rhodonite HS325.3B,splib06a AVIRIS 2018,Rhodonite,Rhodonite,True,0.0402,True
+Rhodonite NMNHC6148 >250um,splib06a AVIRIS 2018,Rhodonite,Rhodonite,False,0.0178,True
+Richterite HS336.3B Amphibol,splib06a AVIRIS 2018,Richterite,Richterite,True,0.1224,True
+Richterite NMNH150800 HCl,splib06a AVIRIS 2018,Richterite,Richterite,True,0.1331,True
+Riebeckite HS326.3B Amphibol,splib06a AVIRIS 2018,Riebeckite,Riebeckite,True,0.1962,True
+Riebeckite NMNH122689 Amph,splib06a AVIRIS 2018,Riebeckite,Riebeckite,True,0.1295,True
+Rivadavite NMNH170164 Amph,splib06a AVIRIS 2018,Rivadavite,Rivadavite,True,0.3582,True
+Roscoelite EN124,splib06a AVIRIS 2018,Roscoelite,Roscoelite,True,0.1351,True
+Rutile HS126.3B,splib06a AVIRIS 2018,Rutile,Rutile,True,0.0512,True
+Rutile HS137.3B,splib06a AVIRIS 2018,Rutile,Rutile,False,0.0266,True
+Samarium_Oxide GDS36,splib06a AVIRIS 2018,Samarium,Samarium,True,0.0453,True
+Sanidine GDS19 Feldspar,splib06a AVIRIS 2018,Sanidine,Sanidine,False,0.0159,True
+Sanidine NMNH103200 Feldspar,splib06a AVIRIS 2018,Sanidine,Sanidine,False,0.0162,True
+Saponite SapCa-1,splib06a AVIRIS 2018,Saponite,Saponite,True,0.2925,True
+Saponite SapCa-1.AcB,splib06a AVIRIS 2018,Saponite,Saponite,True,0.3124,True
+Sauconite GDS135,splib06a AVIRIS 2018,Sauconite,Sauconite,True,0.2025,True
+Schwertmannite BZ93-1,splib06a AVIRIS 2018,Schwertmannite,Schwertmannite,False,0.0168,True
+Scolecite GDS7 Zeolite,splib06a AVIRIS 2018,Scolecite,Scolecite,True,0.1491,True
+Sepiolite SepNev-1,splib06a AVIRIS 2018,Sepiolite,Sepiolite,True,0.1075,True
+Sepiolite SepNev-1.AcB,splib06a AVIRIS 2018,Sepiolite,Sepiolite,True,0.1256,True
+Sepiolite SepSp-1,splib06a AVIRIS 2018,Sepiolite,Sepiolite,True,0.125,True
+Sepiolite SepSp-1.AcB,splib06a AVIRIS 2018,Sepiolite,Sepiolite,True,0.1073,True
+Siderophyllite NMNH104998,splib06a AVIRIS 2018,Siderophyllite,Siderophyllite,True,0.0427,True
+Sillimanite HS186.3B,splib06a AVIRIS 2018,Sillimanite,Sillimanite,True,0.1386,True
+Smaragdite HS290.3B Amphibol,splib06a AVIRIS 2018,Smaragdite,Smaragdite,True,0.3529,True
+Sodium_Bicarbonate GDS55,splib06a AVIRIS 2018,Sodium,Sodium,True,0.1672,True
+Sodium Bicarbonate GDS55,splib06a AVIRIS 2018,Sodium,Sodium,True,0.0655,True
+Spessartine HS112.3B Garnet,splib06a AVIRIS 2018,Spessartine,Spessartine,False,0.0306,True
+Spessartine NMNH14143 Garnet,splib06a AVIRIS 2018,Spessartine,Spessartine,True,0.0946,True
+Spessartine WS480 Garnet,splib06a AVIRIS 2018,Spessartine,Spessartine,False,0.0312,True
+Spessartine WS481 Garnet,splib06a AVIRIS 2018,Spessartine,Spessartine,False,0.0126,True
+Sphene HS189.3B,splib06a AVIRIS 2018,Sphene,Sphene,False,0.0166,True
+Stilbite GDS8 Zeolite,splib06a AVIRIS 2018,Stilbite,Stilbite,True,0.0852,True
+Stilbite HS482.3B Zeolite,splib06a AVIRIS 2018,Stilbite,Stilbite,True,0.1793,True
+Sulfur GDS94 Reagent,splib06a AVIRIS 2018,Sulfur,Sulfur,False,0.0091,True
+Syngenite GDS139,splib06a AVIRIS 2018,Syngenite,Syngenite,True,0.214,True
+Thuringite SMR-15.a 115um,splib06a AVIRIS 2018,Thuringite,Thuringite,True,0.336,True
+Thuringite SMR-15.b 80um,splib06a AVIRIS 2018,Thuringite,Thuringite,True,0.2946,True
+Thuringite SMR-15.c 32um,splib06a AVIRIS 2018,Thuringite,Thuringite,True,0.2249,True
+Thuringite SMR-15.d <30um,splib06a AVIRIS 2018,Thuringite,Thuringite,True,0.0726,True
+Tincalconite GDS142,splib06a AVIRIS 2018,Tincalconite,Tincalconite,True,0.0443,True
+Tourmaline HS282.2B,splib06a AVIRIS 2018,Tourmaline,Tourmaline,True,0.1611,True
+Trona GDS148,splib06a AVIRIS 2018,Trona,Trona,True,0.0849,True
+Uvarovite NMNH106661 Garnet,splib06a AVIRIS 2018,Uvarovite,Uvarovite,False,0.0378,True
+Vermiculite GDS13 Llano,splib06a AVIRIS 2018,Vermiculite,Vermiculite,True,0.1699,True
+Vermiculite VTx-1.a <250,splib06a AVIRIS 2018,Vermiculite,Vermiculite,True,0.1203,True
+Vermiculite VTx-1.fls,splib06a AVIRIS 2018,Vermiculite,Vermiculite,True,0.287,True
+Vermiculite WS681,splib06a AVIRIS 2018,Vermiculite,Vermiculite,True,0.1346,True
+Vesuvianite HS446.3B Idocras,splib06a AVIRIS 2018,Vesuvianite,Vesuvianite,True,0.227,True
+Zircon WS522,splib06a AVIRIS 2018,Zircon,Zircon,False,0.0261,True
+Zunyite GDS-241B <150um,splib06a AVIRIS 2018,Zunyite,Zunyite,True,0.5307,True

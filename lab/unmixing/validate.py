@@ -87,12 +87,14 @@ def identification() -> tuple[pd.DataFrame, pd.DataFrame]:
     refs = convolve(library, wl, np.full(wl.size, 8.5))
     rng = np.random.default_rng(1)
     rows = []
+    origins = library.origins or ["?"] * len(library)
     for i, name in enumerate(library.names):
-        if not np.isfinite(refs[i]).all():
+        if np.isfinite(refs[i]).mean() < 0.9:      # spectra covering < 90 % of EMIT's bands
             continue
         result = identify(refs[i] * (1 + 0.005 * rng.standard_normal(wl.size)), wl, library,
                           convolved=refs)
-        rows.append({"spectrum": name, "mineral": name.split(" ")[0].split("_")[0],
+        rows.append({"spectrum": name, "origin": origins[i],
+                     "mineral": name.split(" ")[0].split("_")[0],
                      "found": result.matches[0].mineral, "diagnostic": result.diagnostic,
                      "swir_depth": result.swir_depth})
     self_id = pd.DataFrame(rows)
@@ -124,6 +126,7 @@ if __name__ == "__main__":
     self_id, cuprite = identification()
     self_id.to_csv(OUT / "library_self_identification.csv", index=False)
     cuprite.to_csv(OUT / "cuprite_endmembers.csv", index=False)
+    print(self_id.groupby("origin")["correct"].agg(["mean", "size"]).round(3).to_string())
     print(f"self-identification: {self_id['correct'].mean():.1%} of {len(self_id)} spectra "
           f"({self_id.groupby('mineral')['correct'].mean().mean():.1%} averaged per mineral)")
     print(self_id.loc[~self_id["correct"], ["spectrum", "found", "diagnostic"]].to_string(index=False))

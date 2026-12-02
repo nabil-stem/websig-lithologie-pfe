@@ -1,10 +1,10 @@
 """Mineral spectral library: load, convolve to a sensor's bands, and rank candidate minerals.
 
-The built-in library is the USGS splib07a mineral chapter (ASD spectra, 307 entries, public
-domain; see ``scripts/build_spectral_library.py``). Extra reference spectra can be added from a
-folder of two-column text files (wavelength in nm or µm, reflectance) — for instance spectra
-downloaded by hand from the USGS release that the built-in subset lacks (montmorillonite,
-illite, gypsum, palygorskite…).
+The built-in library (577 mineral spectra, public domain; ``scripts/build_spectral_library.py``)
+is the USGS splib07a mineral chapter (ASD, 307 spectra) completed with the 137 species it lacks
+from splib06a convolved to AVIRIS (montmorillonite, illite, gypsum, palygorskite, apatites…).
+Extra reference spectra can be added from a folder of two-column text files (wavelength in nm or
+µm, reflectance), e.g. field or laboratory spectra of the client's own samples (francolite).
 
 Identification is a *hypothesis*: an endmember is compared with every library spectrum by the
 spectral angle (SAM) over the whole range and by the angle between continuum-removed spectra in
@@ -28,16 +28,45 @@ class SpectralLibrary:
     wavelengths_nm: np.ndarray   # (channels,)
     reflectance: np.ndarray      # (n, channels), NaN = no data
     source: str
+    origins: list[str] | None = None   # per spectrum: "splib07a ASD", "splib06a AVIRIS 2018"…
 
     def __len__(self) -> int:
         return len(self.names)
 
 
+# Minerals plausible in sedimentary phosphate basins (carbonates, evaporites, clays, silica,
+# apatites, iron oxides, sulphates). Restricting the candidates to a geological context is what
+# expert systems such as USGS Tetracorder do: at 60 m, with mixed pixels and shallow absorptions,
+# many minerals share an absorption position and the full library proposes implausible ones.
+SEDIMENTARY_MINERALS = frozenset({
+    "Calcite", "Dolomite", "Aragonite", "Siderite", "Gypsum", "Anhydrite", "Bassanite", "Halite",
+    "Kaolinite", "Dickite", "Halloysite", "Nacrite", "Montmorillonite", "Illite", "Beidellite",
+    "Nontronite", "Saponite", "Palygorskite", "Sepiolite", "Rectorite", "Corrensite",
+    "Glauconite", "Clinochlore", "Chlorite", "Muscovite", "Quartz", "Chert", "Chalcedony", "Opal",
+    "Fluorapatite", "Hydroxyl-Apatite", "Chlorapatite", "Goethite", "Hematite", "Limonite",
+    "Ferrihydrite", "Jarosite", "Celestite", "Barite", "Strontianite",
+})
+CONTEXTS = {"all": None, "sedimentary": SEDIMENTARY_MINERALS}
+
+
+def restrict(library: SpectralLibrary, minerals: frozenset[str] | None) -> SpectralLibrary:
+    """Only the spectra whose species is in ``minerals`` (None keeps everything)."""
+    if minerals is None:
+        return library
+    keep = [i for i, name in enumerate(library.names) if mineral_of(name) in minerals]
+    origins = None if library.origins is None else [library.origins[i] for i in keep]
+    return SpectralLibrary([library.names[i] for i in keep], library.wavelengths_nm,
+                           library.reflectance[keep], library.source, origins)
+
+
 def load_builtin() -> SpectralLibrary:
     with np.load(BUILTIN) as data:
-        return SpectralLibrary([str(n) for n in data["names"]],
-                               data["wavelengths_nm"].astype(np.float64),
-                               data["reflectance"].astype(np.float64), str(data["source"]))
+        names = [str(n) for n in data["names"]]
+        origins = ([str(o) for o in data["origins"]] if "origins" in data.files
+                   else ["splib07a ASD"] * len(names))
+        return SpectralLibrary(names, data["wavelengths_nm"].astype(np.float64),
+                               data["reflectance"].astype(np.float64), str(data["source"]),
+                               origins)
 
 
 def load_folder(folder: Path, grid_nm: np.ndarray) -> SpectralLibrary:
@@ -56,19 +85,21 @@ def load_folder(folder: Path, grid_nm: np.ndarray) -> SpectralLibrary:
         rows.append(np.interp(grid_nm, wl[order][ok], refl[order][ok], left=np.nan, right=np.nan))
         names.append(path.stem)
     table = np.array(rows).reshape(-1, len(grid_nm))
-    return SpectralLibrary(names, np.asarray(grid_nm, float), table, f"dossier {folder}")
+    return SpectralLibrary(names, np.asarray(grid_nm, float), table, f"dossier {folder}",
+                           [f"dossier {Path(folder).name}"] * len(names))
 
 
 def merge(*libraries: SpectralLibrary) -> SpectralLibrary:
     grid = libraries[0].wavelengths_nm
-    rows, names = [], []
+    rows, names, origins = [], [], []
     for lib in libraries:
         if lib.wavelengths_nm.shape != grid.shape or not np.allclose(lib.wavelengths_nm, grid):
             raise ValueError("libraries must share one wavelength grid")
         rows.append(lib.reflectance)
         names += lib.names
+        origins += lib.origins or [lib.source] * len(lib.names)
     source = " + ".join(lib.source for lib in libraries)
-    return SpectralLibrary(names, grid, np.vstack(rows), source)
+    return SpectralLibrary(names, grid, np.vstack(rows), source, origins)
 
 
 def convolve(library: SpectralLibrary, centres_nm: np.ndarray,

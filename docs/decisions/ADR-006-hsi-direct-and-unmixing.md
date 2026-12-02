@@ -53,15 +53,23 @@ hyperspectrales les plus proches de 665 et 833 nm (le masque de végétation res
 | DC1 (simulé, 5 minéraux) | HySime 5/5, angle 0,00°, erreur de proportion 0,0001 |
 | Samson (réel) | angle 5,5° ± 0,3, erreur de proportion 0,12 ± 0,03 (5 tirages) |
 | FCLS vs scipy | écart ≤ 3·10⁻⁶, même objectif ; 8 matériaux, 100 000 px : 0,6 s |
-| Auto-identification | 296/296 spectres USGS reconnus (bandes EMIT, bruit 0,5 %) |
+| Auto-identification | 577/577 spectres USGS reconnus (bandes EMIT, bruit 0,5 % ; 1 erreur selon le tirage du bruit) |
 | Cuprite | Al-OH 2180–2208 nm (alunite, micas, smectite) ; 2142 nm = buddingtonite, hors bibliothèque, classée « autre » |
 | Youssoufia, cube 10 m (4,7 M px) | 65 s (SWIR) ; carbonates à 2312 / 2326–2341 nm, argiles à 2208 nm |
 | Youssoufia, EMIT seul (60 m) | cube 13 s, démélange 5 s, M4 3 s avec NDVI EMIT (1,0 % exclu à 0,3) |
 
 ## 4. Limites
-- Bibliothèque sans montmorillonite, illite, gypse, palygorskite, francolite : à compléter via
-  `WEBSIG_SPECTRAL_LIBRARY_DIR` (fichiers deux colonnes téléchargés depuis la publication USGS ;
-  le serveur ScienceBase refuse les téléchargements automatisés).
+- **Bibliothèque complétée le 2026-12-02** : aux 307 spectres splib07a s'ajoutent 270 spectres de
+  137 espèces absentes (montmorillonite, illite, gypse, palygorskite, sépiolite, apatites,
+  buddingtonite…) tirés de splib06a convolué AVIRIS (domaine public, dépôt PSI Tetracorder ;
+  lecteur SPECPR `scripts/specpr.py`). Vérifications : 77 minéraux communs aux deux bibliothèques
+  ont la même forme d'absorption (écart médian 0,67°, même position) ; 577/577 spectres
+  s'identifient eux-mêmes ; sur Cuprite, montmorillonite, jarosite et buddingtonite apparaissent.
+  Reste absente : la **francolite** (à ajouter par `WEBSIG_SPECTRAL_LIBRARY_DIR`).
+- **Contexte géologique** (option « bassins sédimentaires », 101 spectres de 40 espèces) : à 60 m,
+  pixels mélangés et creux peu profonds, beaucoup de minéraux ont un creux au même endroit ; limiter
+  les candidats au contexte, comme le fait Tetracorder, écarte les minéraux métamorphiques
+  proposés à Youssoufia (cordiérite, riébeckite…). La famille reste la lecture fiable.
 - Minéraux proposés = candidats ; la validation demande un géologue et des échantillons de terrain.
 - VCA suppose des pixels purs ; à 60 m, les spectres extraits sont les plus extrêmes de la scène.
 - Le mode EMIT seul garde la géolocalisation absolue d'EMIT (≈ 15–40 m d'écart mesuré par rapport

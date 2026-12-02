@@ -24,7 +24,15 @@ from rasterio.enums import Resampling
 from rasterio.windows import Window
 
 from .algorithms import fcls, hysime, vca
-from .library import SpectralLibrary, absorption_feature, convolve, identify, load_builtin
+from .library import (
+    CONTEXTS,
+    SpectralLibrary,
+    absorption_feature,
+    convolve,
+    identify,
+    load_builtin,
+    restrict,
+)
 
 Progress = Callable[[float, str, str], None]
 RANGES_NM = {"full": (420.0, 2450.0), "swir": (2000.0, 2450.0)}
@@ -77,10 +85,13 @@ def _level(cog: Path, max_pixels: int) -> tuple[int, int | None]:
 def unmix_cube(cog: Path, meta: dict, out_dir: Path, *, n_endmembers: int | None = None,
                max_endmembers: int = 8, spectral_range: str = "full",
                sample_pixels: int = 40_000, max_pixels: int = 6_000_000, seed: int = 0,
-               library: SpectralLibrary | None = None, progress: Progress = lambda *_: None
+               library: SpectralLibrary | None = None, mineral_context: str = "all",
+               progress: Progress = lambda *_: None
                ) -> UnmixingOutput:
     if spectral_range not in RANGES_NM:
         raise ValueError("spectral_range must be 'full' or 'swir'")
+    if mineral_context not in CONTEXTS:
+        raise ValueError(f"mineral_context must be one of {sorted(CONTEXTS)}")
     bands = _hsi_bands(meta, spectral_range)
     indexes = [b["index"] for b in bands]
     wl = np.array([b["wavelength_nm"] for b in bands], float)
@@ -139,7 +150,7 @@ def unmix_cube(cog: Path, meta: dict, out_dir: Path, *, n_endmembers: int | None
     endmembers, abundances, mean_abundance = endmembers[:, order], abundances[order], \
         mean_abundance[order]
     progress(0.88, "identification", "Comparaison à la bibliothèque USGS")
-    library = library or load_builtin()
+    library = restrict(library or load_builtin(), CONTEXTS[mineral_context])
     refs = convolve(library, wl, fwhm if np.isfinite(fwhm).all() else None)
     members = []
     for k in range(p):
@@ -203,12 +214,15 @@ def unmix_cube(cog: Path, meta: dict, out_dir: Path, *, n_endmembers: int | None
                  "p95": round(float(np.percentile(finite_rmse, 95)), 5) if finite_rmse.size
                  else None},
         "library": library.source, "library_size": len(library),
+        "mineral_context": mineral_context,
         "files": {"abundances": ABUNDANCE_NAME, "rmse": RMSE_NAME, "endmembers": ENDMEMBERS_NAME},
         "limitations": [
             "Les minéraux proposés sont des candidats (angle spectral), pas des identifications : "
             "à confirmer par un géologue et sur le terrain.",
-            "La bibliothèque intégrée (307 spectres USGS splib07a) ne contient ni montmorillonite, "
-            "ni illite, ni gypse, ni palygorskite : ajoutez-les via WEBSIG_SPECTRAL_LIBRARY_DIR.",
+            "Sur des pixels mélangés aux creux peu profonds, la famille d'absorption (argiles, "
+            "carbonates…) est fiable ; le nom exact du minéral l'est moins.",
+            "La francolite (apatite carbonatée des phosphates) n'est pas dans la bibliothèque "
+            "USGS : ajoutez des spectres d'échantillons via WEBSIG_SPECTRAL_LIBRARY_DIR.",
             "HySime surestime souvent le nombre de matériaux sur une scène réelle : "
             "il est plafonné.",
         ],

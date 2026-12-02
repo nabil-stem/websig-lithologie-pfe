@@ -20,7 +20,9 @@ const LAYER = "m5-abundance";
 const COLORS = ["#e8b03a", "#6fa8dc", "#93c47d", "#c27ba0", "#e06666", "#76a5af", "#f6b26b", "#8e7cc3",
   "#b6d7a8", "#a4c2f4", "#ffd966", "#d5a6bd", "#999999", "#45818e", "#bf9000", "#674ea7",
   "#38761d", "#cc0000", "#0b5394", "#7f6000"];
-const DEFAULTS: UnmixingParams = { n_endmembers: null, max_endmembers: 8, spectral_range: "full" };
+const DEFAULTS: UnmixingParams = {
+  n_endmembers: null, max_endmembers: 8, spectral_range: "full", mineral_context: "all",
+};
 const CONFIDENCE_HINT: Record<UnmixingEndmember["confidence"], string> = {
   forte: "absorption SWIR marquée (≥ 10 %) et forme proche (≤ 3°) d'un spectre USGS",
   moyenne: "absorption nette (≥ 5 %), forme compatible (≤ 6°)",
@@ -141,6 +143,14 @@ export function UnmixingPanel({ map, cubeJobId, active }: {
             </select>
           </label>
         </div>
+        <label className="field">
+          Minéraux candidats
+          <select value={params.mineral_context}
+            onChange={(e) => setParams({ ...params, mineral_context: e.target.value as UnmixingParams["mineral_context"] })}>
+            <option value="all">Toute la bibliothèque USGS (577 spectres)</option>
+            <option value="sedimentary">Bassins sédimentaires : carbonates, argiles, évaporites, apatites, oxydes de fer</option>
+          </select>
+        </label>
       </fieldset>
       <button className="btn" onClick={() => void start()} disabled={!cubeJobId || running}
         aria-keyshortcuts="Control+Enter" title="Ctrl+Entrée">
@@ -156,7 +166,8 @@ export function UnmixingPanel({ map, cubeJobId, active }: {
         <div className="report">
           <h3>{report.n_endmembers} matériaux · {report.bands_used} bandes ({report.range_nm[0]}–{report.range_nm[1]} nm)</h3>
           <p className="muted small">
-            Nombre : {report.n_endmembers_source}. Grille {report.processing.width} × {report.processing.height} px à{" "}
+            Nombre : {report.n_endmembers_source}. Candidats : {report.mineral_context === "sedimentary"
+              ? "minéraux des bassins sédimentaires" : "toute la bibliothèque"} ({report.library_size} spectres). Grille {report.processing.width} × {report.processing.height} px à{" "}
             {report.processing.resolution_m} m. Erreur de reconstruction : médiane {report.rmse.median?.toFixed(4)},
             95 % sous {report.rmse.p95?.toFixed(4)} (réflectance).
           </p>

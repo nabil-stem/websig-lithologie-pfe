@@ -122,6 +122,8 @@ export interface UnmixingParams {
   n_endmembers: number | null; // null = estimated by HySime (capped)
   max_endmembers: number;
   spectral_range: "full" | "swir";
+  /** "sedimentary": candidates limited to minerals of sedimentary (phosphate) basins. */
+  mineral_context: "all" | "sedimentary";
 }
 
 export interface UnmixingCandidate { name: string; mineral: string; sam_deg: number; swir_cr_sam_deg: number | null }
@@ -156,6 +158,7 @@ export interface UnmixingReport {
   rmse: { median: number | null; p95: number | null };
   library: string;
   library_size: number;
+  mineral_context?: "all" | "sedimentary";
   files: { abundances: string; rmse: string; endmembers: string };
   limitations: string[];
 }

@@ -51,6 +51,12 @@ Le composite ne dégrade pas la géométrie. La corrélation baisse un peu : le 
 d'EMIT et était déjà clair. Le gain attendu concerne les cas où l'image du jour d'EMIT est nuageuse.
 
 ## 4. Limites et points ouverts
+- **Images Sentinel-2 nuageuses (mesuré le 2026-12-02, `lab/pipeline/s2_cloud_cap.py`).** Accepter des
+  images jusqu'à 80 % de nuages (les nuages étant retirés pixel par pixel) n'a augmenté la couverture
+  sur aucun des 15 cas testés (5 sites × 3 meilleures images EMIT), et l'a fait baisser une fois
+  (Fès, 21/04/2025 : 100 % → 80 %) : les images nuageuses remplissent la fenêtre de ±5 jours, qui ne
+  s'élargit plus à ±10 jours où se trouvait une image claire. Le plafond de la recherche (20 % par
+  défaut) reste donc appliqué aussi à Sentinel-2.
 - **Médiane = moyenne avec 2 dates.** Comme Sentinel-2 repasse tous les 5 jours, ±5 jours donne
   souvent 2 dates. Pour une vraie médiane robuste il en faut 3 : exiger 3 dates (fenêtre élargie plus
   souvent) est à trancher avec l'encadrant.

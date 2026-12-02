@@ -4,6 +4,7 @@ import { ABSORPTION_WINDOWS } from "../processing/absorptionFeatures";
 export const DEFAULT_PARAMS: SegmentationParams = {
   method: "region_growing", metric: "sam", sam_threshold_deg: 3, sam_auto_coverage: null, weighted_threshold: 0.05,
   connectivity: 8, spectral_range: "full", rw_components: 10, rw_beta: 130, rw_min_probability: 0,
+  svm_radius_px: 1, svm_min_probability: 0.5,
   ndvi_exclusion: true, ndvi_max: 0.3, absorption_validation: true,
   absorption_keys: ["aloh_2205", "co3_2330", "fe3_900"], absorption_k_mad: 3,
   absorption_mad_floor: 0.01, phosphate_preset: false, opening_radius_px: 1, closing_radius_px: 1,
@@ -32,7 +33,13 @@ export function SegmentationForm({ params, onChange, classCount, disabled, runni
           onChange={() => change("method", "region_growing")} />Croissance de région</label>
         <label className="field check"><input type="radio" name="segmentation-method" checked={params.method === "random_walker"}
           disabled={classCount < 2} aria-describedby="random-walker-help" onChange={() => change("method", "random_walker")} />Random Walker</label>
-        {classCount < 2 && <p id="random-walker-help" className="muted small">Random Walker nécessite au moins deux classes avec des graines.</p>}
+        <label className="field check"><input type="radio" name="segmentation-method" checked={params.method === "svm"}
+          disabled={classCount < 2} aria-describedby="svm-help" onChange={() => change("method", "svm")} />Classification SVM (apprentissage sur les graines)</label>
+        {classCount < 2 && <p id="random-walker-help" className="muted small">Random Walker et SVM nécessitent au moins deux classes avec des graines.</p>}
+        {params.method === "svm" && <p id="svm-help" className="muted small">
+          Le SVM apprend chaque classe à partir des graines et de leurs voisins proches, puis classe toute la zone.
+          Son exactitude est estimée en mettant de côté des graines entières : prévoyez au moins 2 graines par classe,
+          idéalement 5 à 10, éloignées les unes des autres.</p>}
       </fieldset>
       <label className="field">Seuil SAM : {params.sam_threshold_deg.toLocaleString("fr-FR")}°
         <input type="range" min={1} max={15} step={0.5} value={params.sam_threshold_deg}
@@ -88,6 +95,10 @@ export function SegmentationForm({ params, onChange, classCount, disabled, runni
             {numberField("rw_components", "Composantes spectrales", 2, 40, 1)}
             {numberField("rw_beta", "Pondération β", 0.1, 10000, 0.1)}
             {numberField("rw_min_probability", "Probabilité minimale", 0, 1, 0.01)}
+          </div>}
+          {params.method === "svm" && <div className="grid2">
+            {numberField("svm_min_probability", "Probabilité minimale", 0, 1, 0.05)}
+            {numberField("svm_radius_px", "Voisinage des graines (px)", 0, 3, 1)}
           </div>}
         </fieldset>
         <fieldset className="annotation-fieldset annotation-stack" disabled={running}>

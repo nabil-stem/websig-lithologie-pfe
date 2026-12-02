@@ -1,0 +1,69 @@
+{
+ "cube_job": "3be803b5bd134f00ab8f78ab5672e26a",
+ "unmixing_job": "ce3b6c29a2554e929f19b5e1c0962dca",
+ "runs": {
+  "region_growing": {
+   "classes": {
+    "EM1 sans absorption": {
+     "seeds_used": 8,
+     "final_ha": 12.28
+    },
+    "EM2 CO₃ / Mg-OH": {
+     "seeds_used": 8,
+     "final_ha": 13455.88
+    },
+    "EM3 Al-OH": {
+     "seeds_used": 8,
+     "final_ha": 1270.72
+    }
+   },
+   "threshold": "3.0°",
+   "svm": null,
+   "warnings": []
+  },
+  "svm": {
+   "classes": {
+    "EM1 sans absorption": {
+     "seeds_used": 8,
+     "final_ha": 2520.98
+    },
+    "EM2 CO₃ / Mg-OH": {
+     "seeds_used": 8,
+     "final_ha": 21785.34
+    },
+    "EM3 Al-OH": {
+     "seeds_used": 8,
+     "final_ha": 1254.35
+    }
+   },
+   "threshold": "probabilité ≥ 0.50, exactitude estimée 96 %",
+   "svm": {
+    "examples": {
+     "EM1 sans absorption": 68,
+     "EM2 CO₃ / Mg-OH": 71,
+     "EM3 Al-OH": 69
+    },
+    "seeds": {
+     "EM1 sans absorption": 8,
+     "EM2 CO₃ / Mg-OH": 8,
+     "EM3 Al-OH": 8
+    },
+    "c": 100.0,
+    "gamma": 0.0024,
+    "cv_folds": 5,
+    "cv": {
+     "folds": 5,
+     "oa": 0.9615,
+     "kappa": 0.9423,
+     "f1": {
+      "EM1 sans absorption": 0.9375,
+      "EM2 CO₃ / Mg-OH": 0.9467,
+      "EM3 Al-OH": 1.0
+     }
+    },
+    "notes": []
+   },
+   "warnings": []
+  }
+ }
+}

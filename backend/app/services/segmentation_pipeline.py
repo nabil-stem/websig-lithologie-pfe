@@ -21,6 +21,7 @@ from geocore.m4_segmentation.random_walker import random_walker_segment
 from geocore.m4_segmentation.region_growing import grow_regions
 from geocore.m4_segmentation.seeds import Seed, seeds_to_pixels
 from geocore.m4_segmentation.similarity import class_references, spectral_angle
+from geocore.m4_segmentation.svm import svm_classify
 
 SWIR_RANGE_NM = (2000.0, 2450.0)
 MIN_SEEDS_PER_CLASS = 5
@@ -44,6 +45,7 @@ class PipelineResult:
     mean_sam: dict[str, float | None] = field(default_factory=dict)
     ndvi_sensitivity: dict = field(default_factory=dict)
     valid: np.ndarray | None = None          # finite cube pixels (False = nodata)
+    svm: dict | None = None                  # SVM training and cross-validation summary
 
 
 def _seed_bounds(points: Sequence, crs: str, margin_m: float):
@@ -159,7 +161,21 @@ def run_pipeline(
 
     # 4. Propagation ------------------------------------------------------------------------
     progress(0.20, "propagation", "Propagation spectrale depuis les graines")
-    if params["method"] == "random_walker":
+    svm_summary = None
+    if params["method"] == "svm":
+        if len(used_px) < 2:
+            raise ValueError("SVM : au moins deux classes de graines exploitables")
+        progress(0.20, "apprentissage", "SVM : apprentissage et validation croisée par graine")
+        labels, _prob, names, svm_report = svm_classify(
+            cube, used_px, allowed=allowed, band_mask=band_mask,
+            radius=params["svm_radius_px"], min_probability=params["svm_min_probability"])
+        svm_summary = {k: getattr(svm_report, k) for k in (
+            "examples", "seeds", "c", "gamma", "cv_folds", "cv", "notes")}
+        warnings.extend(svm_report.notes)
+        cv = svm_report.cv
+        threshold_label = (f"probabilité ≥ {params['svm_min_probability']:.2f}"
+                           + (f", exactitude estimée {100 * cv['oa']:.0f} %" if cv else ""))
+    elif params["method"] == "random_walker":
         if len(used_px) < 2:
             raise ValueError("Random Walker : au moins deux classes de graines exploitables")
         labels, _prob, names = random_walker_segment(
@@ -230,5 +246,5 @@ def run_pipeline(
         labels=labels, names=names, win=win, used_px=used_px, given=given, rejected=rejected,
         warnings=warnings, counts=counts, absorption=absorption, threshold_label=threshold_label,
         ndvi_excluded=ndvi_excluded, nodata_px=int((~finite).sum()), band_mask=band_mask,
-        ndvi_sensitivity=ndvi_sensitivity, valid=finite,
+        ndvi_sensitivity=ndvi_sensitivity, valid=finite, svm=svm_summary,
         mean_sam=mean_sam)

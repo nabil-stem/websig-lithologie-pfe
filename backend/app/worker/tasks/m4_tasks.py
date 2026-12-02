@@ -106,6 +106,7 @@ def segmentation_task(self, cube_job_id: str, seeds: list[dict], params: dict) -
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "method": {"method": params["method"], "metric": params["metric"],
                    "threshold_label": threshold_label},
+        "svm": res.svm,
         "window": {"bounds_wgs84": [lon0, lat0, lon1, lat1], "resolution_m": win.resolution_m,
                    "width": w, "height": h, "overview_factor": win.overview_factor,
                    "hsi_bands_used": int(band_mask.sum()) if band_mask is not None else n_hsi,

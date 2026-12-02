@@ -240,7 +240,7 @@ export interface SeedCsvResult {
 }
 
 export interface SegmentationParams {
-  method: "region_growing" | "random_walker";
+  method: "region_growing" | "random_walker" | "svm";
   metric: "sam" | "weighted";
   sam_threshold_deg: number;
   sam_auto_coverage: number | null;   // site-adaptive SAM threshold (fraction of the zone), null = manual
@@ -250,6 +250,8 @@ export interface SegmentationParams {
   rw_components: number;
   rw_beta: number;
   rw_min_probability: number;
+  svm_radius_px: number;        // seed neighbourhood taken as training examples
+  svm_min_probability: number;  // below: pixel left unclassified
   ndvi_exclusion: boolean;
   ndvi_max: number;
   absorption_validation: boolean;
@@ -275,6 +277,12 @@ export interface SegmentationClassResult {
 export interface SegmentationReport {
   job_id: string; cube_job_id: string; generated_at: string;
   method: { method: string; metric: string; threshold_label: string };
+  /** SVM only: training examples and accuracy by cross-validation grouped by seed. */
+  svm?: {
+    examples: Record<string, number>; seeds: Record<string, number>; c: number; gamma: number;
+    cv_folds: number; cv: { folds: number; oa: number; kappa: number; f1: Record<string, number> } | null;
+    notes: string[];
+  } | null;
   window: {
     bounds_wgs84: [number, number, number, number]; resolution_m: number;
     width: number; height: number; overview_factor: number; hsi_bands_used: number; spectral_range: string;

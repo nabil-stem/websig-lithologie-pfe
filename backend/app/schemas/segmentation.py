@@ -42,7 +42,7 @@ class SeedCsvResult(BaseModel):
 
 
 class SegmentationParams(BaseModel):
-    method: Literal["region_growing", "random_walker"] = "region_growing"
+    method: Literal["region_growing", "random_walker", "svm"] = "region_growing"
     metric: Literal["sam", "weighted"] = "sam"
     # 3° calibrated on the real Khouribga cube (ADR-002): 5° labelled 66 % of the window, 2° 37 %.
     sam_threshold_deg: float = Field(3.0, gt=0, le=30, description="Seuil d'angle spectral (°)")
@@ -57,6 +57,11 @@ class SegmentationParams(BaseModel):
     rw_components: int = Field(10, ge=2, le=40)
     rw_beta: float = Field(130.0, gt=0, le=10_000)
     rw_min_probability: float = Field(0.0, ge=0, le=1)
+    # SVM (supervised, trained on the seeds; best classifier of the lab C4 study)
+    svm_radius_px: int = Field(
+        1, ge=0, le=3, description="Voisinage des graines pris comme exemples")
+    svm_min_probability: float = Field(
+        0.5, ge=0, le=1, description="En dessous, le pixel reste non classé")
     # Geological constraints (ADR-001)
     ndvi_exclusion: bool = True
     ndvi_max: float = Field(0.30, ge=-1, le=1)
@@ -87,8 +92,9 @@ class SegmentationRequest(BaseModel):
     @model_validator(mode="after")
     def _check(self) -> SegmentationRequest:
         classes = {s.class_name for s in self.seeds}
-        if self.params.method == "random_walker" and len(classes) < 2:
-            raise ValueError("Random Walker nécessite au moins deux classes de graines")
+        if self.params.method in ("random_walker", "svm") and len(classes) < 2:
+            name = "Random Walker" if self.params.method == "random_walker" else "Le SVM"
+            raise ValueError(f"{name} nécessite au moins deux classes de graines")
         return self
 
 

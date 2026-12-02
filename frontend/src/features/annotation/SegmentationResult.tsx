@@ -28,7 +28,18 @@ export function SegmentationResult({ report, opacity, onOpacity, onValidationPla
         <input type="range" min={0} max={1} step={0.05} value={opacity} onChange={(e) => onOpacity(Number(e.target.value))} />
       </label>
       <dl className="kv">
-        <dt>Méthode</dt><dd>{report.method.method === "random_walker" ? "Random Walker" : "Croissance de région"}</dd>
+        <dt>Méthode</dt><dd>{report.method.method === "random_walker" ? "Random Walker"
+          : report.method.method === "svm" ? "Classification SVM" : "Croissance de région"}</dd>
+        {report.svm && (
+          <><dt>Exactitude estimée</dt><dd>
+            {report.svm.cv
+              ? <>{Math.round(report.svm.cv.oa * 100)} % des exemples bien classés (κ {report.svm.cv.kappa.toFixed(2).replace(".", ",")}),
+                  validation croisée en {report.svm.cv.folds} groupes de graines entières
+                  <span className="muted"> · mesurée près des graines : la carte entière se vérifie sur le terrain</span></>
+              : <span className="muted">non estimée (au moins 2 graines par classe nécessaires)</span>}
+          </dd>
+          <dt>Exemples</dt><dd>{Object.entries(report.svm.examples).map(([k, v]) => `${k} : ${v} (${report.svm!.seeds[k]} graines)`).join(" · ")}</dd></>
+        )}
         <dt>Similarité</dt><dd>{report.method.metric === "sam" ? "SAM" : "Distance pondérée"} · {report.method.threshold_label}</dd>
         <dt>Fenêtre</dt><dd>{n(report.window.width)} × {n(report.window.height)} px · {n(report.window.resolution_m, 1)} m/px</dd>
         <dt>Bandes HSI</dt><dd>{report.window.hsi_bands_used} · {report.window.spectral_range === "swir" ? "SWIR" : "VNIR + SWIR"}</dd>

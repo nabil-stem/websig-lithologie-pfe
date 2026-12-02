@@ -103,3 +103,33 @@ def test_m5_routes_reject_bad_inputs(client, hsi_scene):
     assert client.post("/api/processing/unmixing", json={
         "cube_job_id": "0" * 32, "params": {"n_endmembers": 1}}).status_code == 422
     assert client.get(f"/api/processing/unmixing/{'0' * 32}/report").status_code == 404
+
+
+def test_svm_annotation_reports_a_cross_validated_accuracy(client, hsi_scene):
+    from app.services.jobs import job_dir
+
+    cube_job, _ = _run(client, "/api/processing/hsi-direct",
+                       {"hsi_scene_id": hsi_scene, "params": {"hsi_bin": 1}})
+    # Carbonate (east part, off the pure-soil columns) vs pure soil (every 7th column).
+    soil = [{"lon": LON0 + (c + 0.5) * D, "lat": LAT1 - (r + 0.5) * D, "class_name": "Sol"}
+            for c, r in ((56, 20), (84, 60), (112, 100))]
+    carbonate = [{"lon": LON0 + (c + 0.5) * D, "lat": LAT1 - (r + 0.5) * D,
+                  "class_name": "Carbonate"} for c, r in ((60, 20), (90, 60), (125, 100))]
+    seg_job, result = _run(client, "/api/processing/segmentation", {
+        "cube_job_id": cube_job, "seeds": soil + carbonate,
+        "params": {"method": "svm", "margin_m": 4000, "svm_radius_px": 0,
+                   "absorption_validation": False, "min_area_ha": 0,
+                   # the soil columns are 1 px wide: a morphological opening would erase them
+                   "opening_radius_px": 0, "closing_radius_px": 0}})
+    seg = json.loads((job_dir(seg_job) / result["report"]).read_text("utf-8"))
+    assert seg["method"]["method"] == "svm" and seg["svm"]["seeds"] == {"Carbonate": 3, "Sol": 3}
+    assert seg["svm"]["cv"]["oa"] > 0.9 and "exactitude estimée" in seg["method"]["threshold_label"]
+    final = {c["name"]: c["final_px"] for c in seg["classes"]}
+    assert final["Carbonate"] > final["Sol"] > 0
+
+
+def test_svm_needs_two_classes(client):
+    seeds = [{"lon": LON0 + 0.01, "lat": LAT1 - 0.01, "class_name": "Seule"}]
+    r = client.post("/api/processing/segmentation", json={
+        "cube_job_id": "0" * 32, "seeds": seeds, "params": {"method": "svm"}})
+    assert r.status_code == 422 and "SVM" in r.text

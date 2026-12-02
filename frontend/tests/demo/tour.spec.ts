@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 
-// Narrated walkthrough recorded as a video for the supervisor (≈ 4 min). Captions are injected in the
+// Narrated walkthrough recorded as a video for the supervisor (≈ 6 min). Captions are injected in the
 // page; a fake cursor makes clicks visible (Playwright videos do not draw the system cursor).
 
 const seedsCsv = fileURLToPath(new URL("../e2e/fixtures/graines_demo.csv", import.meta.url));
@@ -81,7 +81,7 @@ test("Démonstration WebSIG lithologique — Khouribga", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "Raccourcis clavier" })).toBeVisible();
   await caption(page, "Raccourcis clavier",
     "Tout se fait aussi au clavier : <b>?</b> ouvre cette aide (ou le bouton « Raccourcis » en haut), " +
-    "<b>Alt+1/2/3</b> change d'onglet, <b>Ctrl+Entrée</b> lance un calcul. Les touches sont inactives " +
+    "<b>Alt+1 à 4</b> change d'onglet, <b>Ctrl+Entrée</b> lance un calcul. Les touches sont inactives " +
     "pendant la saisie dans un champ.", 8000);
   await key(page, "Escape", "Échap");
 
@@ -90,6 +90,13 @@ test("Démonstration WebSIG lithologique — Khouribga", async ({ page }) => {
   await caption(page, "1 · Données",
     "On choisit un site ou on dessine l'emprise (rectangle ou polygone). L'application interroge les " +
     "catalogues NASA et ESA, choisit d'abord <b>la meilleure image EMIT</b> puis les images Sentinel-2 à ±5 jours.", 7000);
+  await page.getByRole("combobox", { name: /^Site/ }).selectOption("youssoufia");
+  await expect(page.getByText(/Emprise provisoire/)).toBeVisible();
+  await page.waitForTimeout(1500);
+  await caption(page, "Nouveaux sites",
+    "Youssoufia, Fès et Azrou rejoignent Khouribga et Benguerir. Chaque emprise a été placée sur une image " +
+    "Sentinel-2 et vérifiée sur l'archive EMIT ; elle reste <b>provisoire</b> jusqu'à confirmation. La liste " +
+    "des sites se modifie sans toucher au code.", 8000);
   await page.getByRole("combobox", { name: /^Site/ }).selectOption("khouribga-center");
   await page.waitForTimeout(2500);
   const mapBox = (await page.locator(".maplibregl-canvas").first().boundingBox())!;
@@ -120,6 +127,11 @@ test("Démonstration WebSIG lithologique — Khouribga", async ({ page }) => {
     "Les deux images ne se superposent pas exactement : EMIT est décalé de 15 à 25 m. On mesure ce décalage " +
     "par <b>corrélation de phase</b> sur des fenêtres de 7,7 km, on rejette les fenêtres peu fiables, puis on " +
     "choisit translation ou affine selon des fenêtres <b>tenues à l'écart</b> (hold-out).", 9000);
+  await page.getByRole("radio", { name: /EMIT seul/ }).check();
+  await caption(page, "Nouveau : EMIT seul",
+    "Le géologue peut aussi travailler <b>directement sur l'image hyperspectrale</b> : ni Sentinel-2, ni " +
+    "recalage, ni fusion. Le cube EMIT sert alors tel quel à l'annotation et au démélange.", 7000);
+  await page.getByRole("radio", { name: /Fusion EMIT/ }).check();
   await page.getByText("Paramètres avancés", { exact: true }).first().click();
   await caption(page, "Passage de l'EMIT à 10 m : hybride",
     "Le bilinéaire ne fait que lisser les pixels de 60 m. L'<b>hybride</b> reprend les contours vus par " +
@@ -196,10 +208,44 @@ test("Démonstration WebSIG lithologique — Khouribga", async ({ page }) => {
   await caption(page, "Résultat",
     "Polygones par lithologie et tableau <b>propagé → après SWIR → final</b> : chaque filtre est traçable. " +
     "Ces zones sont « compatibles » avec les graines, pas une carte validée.", 9000);
+  // 4. Classification SVM with the same seeds
+  await page.getByRole("radio", { name: /Classification SVM/ }).check();
+  await caption(page, "4 · Classification SVM",
+    "Même graines, autre méthode : le <b>SVM</b>, meilleur classifieur de nos essais, apprend chaque lithologie " +
+    "à partir des graines et classe toute la zone. Son exactitude est estimée en mettant de côté des " +
+    "<b>graines entières</b> : une validation au hasard serait trop optimiste.", 9000);
+  const svmGeojson = page.waitForResponse((r) => /\/segmentation\/[^/]+\/geojson$/.test(new URL(r.url()).pathname),
+    { timeout: 5 * 60_000 });
+  await key(page, "Control+Enter", "Ctrl+Entrée");
+  await svmGeojson;
+  const accuracy = page.getByText("Exactitude estimée", { exact: true });
+  await expect(accuracy).toBeVisible();
+  await accuracy.scrollIntoViewIfNeeded();
+  await caption(page, "Exactitude estimée",
+    "Part des exemples bien classés, mesurée près des graines : la carte entière se vérifie sur le terrain.", 8000);
   await key(page, "i", "I");
-  await page.waitForTimeout(2000);
+
+  // 5. Démélange (unmixing) on the same cube
+  await key(page, "Alt+Digit4", "Alt+4");
+  await expect(page.getByRole("heading", { name: "Démélange spectral (M5)" })).toBeVisible();
+  await page.getByRole("combobox", { name: /Domaine spectral/ }).selectOption("swir");
+  await page.getByRole("combobox", { name: /Minéraux candidats/ }).selectOption("sedimentary");
+  await caption(page, "5 · Démélange",
+    "Chaque pixel est décomposé en <b>proportions</b> de quelques matériaux purs. Chaque matériau est lu par la " +
+    "position de son creux d'absorption (argiles, carbonates…) puis comparé à la bibliothèque minérale de " +
+    "l'USGS (577 spectres), ici limitée aux minéraux des bassins sédimentaires.", 9000);
+  await key(page, "Control+Enter", "Ctrl+Entrée");
+  const table = page.locator(".m5-table");
+  await expect(table).toBeVisible({ timeout: 5 * 60_000 });
+  await page.getByRole("radio", { name: /EM1 \/ EM2 \/ EM3/ }).check();
+  await page.waitForTimeout(2500);
+  await caption(page, "Matériaux et cartes d'abondance",
+    "Spectres des matériaux, famille d'absorption, minéraux candidats et part de la zone. La carte montre trois " +
+    "matériaux en rouge, vert et bleu. La <b>famille</b> est fiable ; le nom exact reste à confirmer sur le terrain.", 10000);
+  await table.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(3000);
   await caption(page, "Et ensuite",
-    "Plan de <b>validation de terrain</b> aléatoire stratifié (fiche CSV/GPX), précisions d'Olofsson avec " +
-    "intervalles de confiance, rapport géologique HTML/PDF et exports GeoPackage / Shapefile. " +
-    "Il manque une seule chose : des <b>points de vérité terrain OCP</b> pour calibrer les seuils.", 11000);
+    "Plan de <b>validation de terrain</b> (fiche CSV/GPX), précision par lithologie, rapport géologique et exports " +
+    "SIG. Il manque une seule chose : des <b>points de terrain</b> pour valider les cartes ; une fiche de collecte " +
+    "est prête pour la cliente.", 11000);
 });

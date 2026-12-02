@@ -16,7 +16,8 @@ from app.core.config import get_settings
 from app.services.catalog import earthdata_status, http_session
 from app.worker.celery_app import celery_app
 from app.worker.tasks.progress import celery_progress
-from geocore.acquisition.cmr_emit import search_emit
+from geocore.acquisition.cmr_emit import parse_datetime, search_emit
+from geocore.acquisition.composite import composite_s2
 from geocore.acquisition.download import download_file
 from geocore.acquisition.stac_s2 import read_s2_window, search_s2
 from geocore.io.clip import clip_to_polygon
@@ -38,6 +39,21 @@ def _window(iso: str, days: int = 1) -> tuple[str, str]:
     return (d - timedelta(days=days)).isoformat(), (d + timedelta(days=days)).isoformat()
 
 
+def s2_id_date(s2_id: str) -> str:
+    # S2A_29SNR_20231127_0_L2A → 2023-11-27
+    stamp = s2_id.split("_")[2]
+    return f"{stamp[:4]}-{stamp[4:6]}-{stamp[6:8]}"
+
+
+def reference_item(items, days: list[str], emit_id: str | None):
+    """Item giving the composite its grid (EPSG) and time: nearest to EMIT, else middle date."""
+    if emit_id:
+        target = parse_datetime(emit_date_from_id(emit_id))
+        return min(items, key=lambda i: (abs(parse_datetime(i.datetime) - target), i.id))
+    middle = days[len(days) // 2]
+    return min((i for i in items if s2_id_date(i.id) == middle), key=lambda i: i.id)
+
+
 def emit_date_from_id(emit_id: str) -> str:
     # EMIT_L3_RFL_002_20231127T140054 → 2023-11-27T14:00:54Z
     stamp = next(p for p in emit_id.split("_") if len(p) == 15 and p[8] == "T")
@@ -46,7 +62,8 @@ def emit_date_from_id(emit_id: str) -> str:
 
 @celery_app.task(bind=True, name="m1.acquire")
 def acquire_task(self, label: str, bbox: list[float], emit_id: str | None,
-                 s2_ids: list[str], roi: dict | None = None) -> dict:
+                 s2_ids: list[str], roi: dict | None = None,
+                 s2_composite: str = "median") -> dict:
     report = celery_progress(self)
     settings = get_settings()
     interim, raw = settings.interim_dir, settings.data_dir / "raw"
@@ -65,31 +82,53 @@ def acquire_task(self, label: str, bbox: list[float], emit_id: str | None,
     share_s2 = 0.35 if emit_id else 0.95
 
     # --- Sentinel-2 (public COGs, windowed read) ------------------------------------------
+    # One date: mosaic of its MGRS tiles (quality = SCL). Several dates (EMIT-first search):
+    # cloud-free per-pixel composite (quality = uint16 bitmask of the dates used).
     if s2_ids:
         report(0.01, "sentinel2", "Recherche des tuiles Sentinel-2")
-        first_date = s2_ids[0].split("_")[2]           # S2A_29SNR_20231127_0_L2A
-        day = f"{first_date[:4]}-{first_date[4:6]}-{first_date[6:]}"
-        items = [i for i in search_s2(bbox, day, day, session=session) if i.id in s2_ids]
+        days = sorted({s2_id_date(i) for i in s2_ids})
+        found = search_s2(bbox, days[0], days[-1], session=session)
+        items = [i for i in found if i.id in s2_ids]
         missing = sorted(set(s2_ids) - {i.id for i in items})
         if missing:
             raise ValueError("Scènes Sentinel-2 introuvables dans le catalogue : "
                              + ", ".join(missing))
-        stack = read_s2_window(
-            items, bbox, progress=lambda p, step, msg="": report(0.02 + share_s2 * p, step, msg))
-        sat = items[0].id.split("_")[0].lower()
-        scene_id = f"{sat}_{_stamp(items[0].datetime)}_{label}"
+        on_progress = lambda p, step, msg="": report(0.02 + share_s2 * p, step, msg)  # noqa: E731
+        composite = None
+        if len(days) == 1:
+            stack = read_s2_window(items, bbox, progress=on_progress)
+            reference = items[0]
+            sat = reference.id.split("_")[0].lower()
+        else:
+            reference = reference_item(items, days, emit_id)
+            composite = composite_s2(items, bbox, method=s2_composite,
+                                     crs=f"EPSG:{reference.epsg}", progress=on_progress)
+            stack = composite.stack
+            sat = "s2comp"
+        scene_id = f"{sat}_{_stamp(reference.datetime)}_{label}"
         write_scene(interim, scene_id, clip(stack, scene_id), sensor="SENTINEL2", kind="msi",
-                    acquired_at=items[0].datetime, roi_geojson=roi_geojson,
+                    acquired_at=reference.datetime, roi_geojson=roi_geojson,
                     data_dir=settings.data_dir)
         prov = raw / "sentinel2" / scene_id
         prov.mkdir(parents=True, exist_ok=True)
-        (prov / "provenance.json").write_text(json.dumps({
+        provenance = {
             "items": [{"id": i.id, "datetime": i.datetime, "cloud_cover": i.cloud_cover,
                        "assets": i.assets, "boa_offset_applied": i.boa_offset_applied,
                        "processing_baseline": i.processing_baseline} for i in items],
             "source": settings.stac_url, "bbox": bbox,
             "acquired": datetime.now(UTC).isoformat(timespec="seconds"),
-        }, indent=2), "utf-8")
+        }
+        if composite is not None:
+            provenance["composite"] = {
+                "method": composite.method, "dates": composite.dates,
+                "quality_bits": {str(bit): day for bit, day in enumerate(composite.dates)},
+                "clear_fraction": dict(zip(composite.dates,
+                                           (round(f, 4) for f in composite.clear_fraction),
+                                           strict=True)),
+                "covered_fraction": round(composite.covered_fraction, 4),
+                "reference_date": s2_id_date(reference.id),
+            }
+        (prov / "provenance.json").write_text(json.dumps(provenance, indent=2), "utf-8")
         scenes.append(scene_id)
 
     # --- EMIT (authenticated download, resumable, verified) ----------------------------------

@@ -5,7 +5,9 @@ export interface SearchCriteria {
   date_to: string;
   max_cloud: number;
   sensors: SearchSensor[];
-  max_pair_gap_days: number;
+  min_emit_coverage: number;
+  s2_window_days: number;
+  s2_max_window_days: number;
 }
 
 export const DEFAULT_CRITERIA: SearchCriteria = {
@@ -13,7 +15,9 @@ export const DEFAULT_CRITERIA: SearchCriteria = {
   date_to: "2023-12-31",
   max_cloud: 20,
   sensors: ["EMIT", "SENTINEL2"],
-  max_pair_gap_days: 3,
+  min_emit_coverage: 80,
+  s2_window_days: 5,
+  s2_max_window_days: 10,
 };
 
 const SENSORS: { id: SearchSensor; label: string }[] = [
@@ -25,13 +29,16 @@ export function criteriaError(c: SearchCriteria): string | null {
   if (!c.date_from || !c.date_to) return "Renseignez les deux dates de la période.";
   if (c.date_from > c.date_to) return "La date de début doit précéder la date de fin.";
   if (c.sensors.length === 0) return "Cochez au moins un capteur.";
-  if (!Number.isFinite(c.max_pair_gap_days) || c.max_pair_gap_days < 0 || c.max_pair_gap_days > 30) {
-    return "L'écart maximal doit être compris entre 0 et 30 jours.";
+  if (!Number.isFinite(c.s2_window_days) || c.s2_window_days < 1 || c.s2_window_days > 15) {
+    return "La fenêtre Sentinel-2 doit être comprise entre 1 et 15 jours.";
+  }
+  if (!Number.isFinite(c.s2_max_window_days) || c.s2_max_window_days < c.s2_window_days || c.s2_max_window_days > 30) {
+    return "La fenêtre élargie doit être comprise entre la fenêtre initiale et 30 jours.";
   }
   return null;
 }
 
-/** 2. Period, cloud limit, sensors and maximum EMIT ↔ S2 gap, then « Rechercher ». */
+/** 2. Period, cloud limit, sensors, EMIT coverage threshold and Sentinel-2 window, then « Rechercher ». */
 export function SearchForm({ criteria, onChange, canSearch, searching, blockedReason, onSearch, onAbort }: {
   criteria: SearchCriteria;
   onChange: (c: SearchCriteria) => void;
@@ -77,11 +84,30 @@ export function SearchForm({ criteria, onChange, canSearch, searching, blockedRe
           ))}
         </div>
         <label className="field">
-          Écart max EMIT ↔ Sentinel-2 (jours)
-          <input type="number" min={0} max={30} step={1}
-            value={Number.isNaN(criteria.max_pair_gap_days) ? "" : criteria.max_pair_gap_days}
-            onChange={(e) => set("max_pair_gap_days", e.target.value === "" ? Number.NaN : Number(e.target.value))} />
+          Couverture EMIT min : {criteria.min_emit_coverage} %
+          <input type="range" min={0} max={100} step={5} value={criteria.min_emit_coverage}
+            aria-valuetext={`${criteria.min_emit_coverage} %`} aria-describedby="data-window-help"
+            onChange={(e) => set("min_emit_coverage", Number(e.target.value))} />
         </label>
+        <div className="grid2">
+          <label className="field">
+            Fenêtre Sentinel-2 ± (jours)
+            <input type="number" min={1} max={15} step={1} aria-describedby="data-window-help"
+              value={Number.isNaN(criteria.s2_window_days) ? "" : criteria.s2_window_days}
+              onChange={(e) => set("s2_window_days", e.target.value === "" ? Number.NaN : Number(e.target.value))} />
+          </label>
+          <label className="field">
+            Élargie jusqu'à ± (jours)
+            <input type="number" min={1} max={30} step={1} aria-describedby="data-window-help"
+              value={Number.isNaN(criteria.s2_max_window_days) ? "" : criteria.s2_max_window_days}
+              onChange={(e) => set("s2_max_window_days", e.target.value === "" ? Number.NaN : Number(e.target.value))} />
+          </label>
+        </div>
+        <p id="data-window-help" className="muted small">
+          On choisit d'abord la meilleure image EMIT (couverture, puis nuages), puis toutes les images
+          Sentinel-2 de la fenêtre, élargie s'il y en a moins de deux. Elles sont combinées pixel par pixel,
+          nuages et ombres retirés.
+        </p>
       </fieldset>
       <div className="data-row">
         <button type="submit" className="btn" disabled={!canSearch || searching}>

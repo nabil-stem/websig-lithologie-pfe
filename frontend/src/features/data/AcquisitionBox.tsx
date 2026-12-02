@@ -3,7 +3,7 @@ import type { Polygon } from "geojson";
 import { api, dataApi, isFinal, type AcquireResult, type Bbox, type CredentialsStatus, type EmitGranule, type S2Item, type ScenePair } from "../../api/client";
 import { JobProgress } from "../processing/JobProgress";
 import { useJob } from "../processing/useJob";
-import { dataError, fmtDateTime, LABEL_PATTERN } from "./dataUtils";
+import { dataError, fmtDate, fmtDateTime, LABEL_PATTERN } from "./dataUtils";
 
 export interface AcquisitionDraft {
   key: string;
@@ -31,6 +31,8 @@ export function AcquisitionBox({ draft, credentials, onRunningChange, onSucceede
 }) {
   const [label, setLabel] = useState(draft.defaultLabel);
   const [includeEmit, setIncludeEmit] = useState(credentials?.earthdata !== "missing");
+  const [method, setMethod] = useState<"median" | "mean">("median");
+  const isComposite = draft.pair.s2_dates.length > 1;
   const [jobId, setJobId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +59,7 @@ export function AcquisitionBox({ draft, credentials, onRunningChange, onSucceede
     try {
       const accepted = await dataApi.acquire({
         label, ...(draft.roi ? { roi: draft.roi } : { bbox: draft.bbox }), emit_id: includeEmit ? draft.pair.emit_id : null, s2_ids: draft.pair.s2_ids,
+        ...(isComposite ? { s2_composite: method } : {}),
       });
       setJobId(accepted.job_id);
     } catch (e) {
@@ -82,7 +85,11 @@ export function AcquisitionBox({ draft, credentials, onRunningChange, onSucceede
         <dt>EMIT</dt>
         <dd>{draft.emit ? fmtDateTime(draft.emit.datetime) : "—"} <span className="mono data-id">{draft.pair.emit_id}</span></dd>
         <dt>Sentinel-2</dt>
-        <dd>{draft.s2.length ? draft.s2.map((i) => i.mgrs).join(", ") : draft.pair.s2_ids.join(", ")}</dd>
+        <dd>
+          {isComposite ? `composite de ${draft.pair.s2_dates.length} dates (${draft.pair.s2_dates.map(fmtDate).join(", ")})` : fmtDate(draft.pair.s2_dates[0] ?? "")}
+          {" · tuiles "}
+          {draft.s2.length ? [...new Set(draft.s2.map((i) => i.mgrs))].join(", ") : draft.pair.s2_ids.join(", ")}
+        </dd>
         <dt>Découpage</dt>
         <dd>{draft.roi
           ? `polygone (${draft.roi.coordinates[0].length - 1} sommets) : pixels hors polygone mis à « sans donnée »`
@@ -105,6 +112,22 @@ export function AcquisitionBox({ draft, credentials, onRunningChange, onSucceede
         </label>
         {includeEmit && credentials?.earthdata === "missing" && (
           <p className="data-hint small">Identifiants Earthdata absents : le serveur refusera le téléchargement EMIT.</p>
+        )}
+        {isComposite && (
+          <>
+            <label className="field">
+              Combinaison des dates Sentinel-2
+              <select value={method} aria-describedby="data-composite-help"
+                onChange={(e) => setMethod(e.target.value as "median" | "mean")}>
+                <option value="median">Médiane (recommandée)</option>
+                <option value="mean">Moyenne</option>
+              </select>
+            </label>
+            <p id="data-composite-help" className="muted small">
+              Nuages, ombres et neige sont retirés pixel par pixel (couche SCL) avant la combinaison. La médiane
+              n'est pas faussée par un nuage oublié ; les dates utilisées sont enregistrées pour chaque pixel.
+            </p>
+          </>
         )}
       </fieldset>
       <div className="data-row">

@@ -89,7 +89,7 @@ test("Démonstration WebSIG lithologique — Khouribga", async ({ page }) => {
   await key(page, "Alt+Digit1", "Alt+1");
   await caption(page, "1 · Données",
     "On choisit un site ou on dessine l'emprise (rectangle ou polygone). L'application interroge les " +
-    "catalogues NASA et ESA et propose d'abord les paires EMIT × Sentinel-2 <b>du même jour</b>.", 7000);
+    "catalogues NASA et ESA, choisit d'abord <b>la meilleure image EMIT</b> puis les images Sentinel-2 à ±5 jours.", 7000);
   await page.getByRole("combobox", { name: /^Site/ }).selectOption("khouribga-center");
   await page.waitForTimeout(2500);
   const mapBox = (await page.locator(".maplibregl-canvas").first().boundingBox())!;

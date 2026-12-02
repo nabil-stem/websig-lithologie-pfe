@@ -42,7 +42,8 @@ def search(req: SearchRequest):
     try:
         return catalog.search(
             req.bbox, req.date_from.isoformat(), req.date_to.isoformat(), max_cloud=req.max_cloud,
-            sensors=req.sensors, max_pair_gap_days=req.max_pair_gap_days)
+            sensors=req.sensors, min_emit_coverage=req.min_emit_coverage,
+            s2_window_days=req.s2_window_days, s2_max_window_days=req.s2_max_window_days)
     except requests.RequestException as exc:
         log.warning("Catalogue indisponible : %s", exc)
         detail = "Catalogue distant indisponible, réessayez dans un instant"
@@ -58,7 +59,7 @@ def acquire(req: AcquireRequest):
                                  "Sentinel-2 seul reste possible.")
     job_id = jobs.submit(acquire_task, "acquisition", {
         "label": req.label, "bbox": list(req.bbox), "emit_id": req.emit_id, "s2_ids": req.s2_ids,
-        "roi": req.roi})
+        "roi": req.roi, "s2_composite": req.s2_composite})
     return JobAccepted(job_id=job_id, kind="acquisition",
                        status_url=f"/api/processing/jobs/{job_id}")
 

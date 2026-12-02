@@ -20,7 +20,11 @@ class SearchRequest(BaseModel):
     max_cloud: float = Field(20, ge=0, le=100)
     sensors: list[Literal["EMIT", "SENTINEL2"]] = Field(
         default_factory=lambda: ["EMIT", "SENTINEL2"])
-    max_pair_gap_days: float = Field(3, ge=0, le=30)
+    # EMIT-first selection (see geocore.acquisition.pairs): EMIT eligibility, then the
+    # Sentinel-2 window gathered around it for the cloud-free composite.
+    min_emit_coverage: float = Field(80, ge=0, le=100)
+    s2_window_days: float = Field(5, gt=0, le=15)
+    s2_max_window_days: float = Field(10, gt=0, le=30)
 
     @field_validator("bbox")
     @classmethod
@@ -36,6 +40,9 @@ class SearchRequest(BaseModel):
             raise ValueError("La date de fin précède la date de début")
         if (self.date_to - self.date_from).days > 3 * 366:
             raise ValueError("Période limitée à 3 ans par recherche")
+        if self.s2_max_window_days < self.s2_window_days:
+            raise ValueError("La fenêtre Sentinel-2 élargie doit être au moins égale à la "
+                             "fenêtre initiale")
         return self
 
 
@@ -61,7 +68,9 @@ class AcquireRequest(BaseModel):
         "Polygone GeoJSON (WGS 84) dessiné sur la carte : découpage strict, pixels hors polygone "
         "mis à nodata"))
     emit_id: str | None = Field(None, pattern=r"^EMIT_[A-Za-z0-9_]+$")
-    s2_ids: list[str] = Field(default_factory=list, max_length=8)
+    # Up to 16 dates × a few MGRS tiles; several dates → cloud-free composite.
+    s2_ids: list[str] = Field(default_factory=list, max_length=64)
+    s2_composite: Literal["median", "mean"] = "median"
 
     @field_validator("bbox")
     @classmethod

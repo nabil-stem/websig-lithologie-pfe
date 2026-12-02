@@ -238,6 +238,7 @@ def read_s2_window(
     max_retries: int = 3,
     opener: Callable[[str], object] | None = None,
     read_threads: int = 8,
+    include_scl: bool = True,
 ) -> RasterStack:
     """Mosaic the needed windows of the items' COGs onto an outward-snapped projected grid.
 
@@ -246,6 +247,7 @@ def read_s2_window(
     nearest everywhere, so 20 m bands are replicated on the 10 m grid. ``quality`` is the SCL
     mosaic (uint8, 0 = nodata) or None when no item has an SCL asset. ``opener`` (href →
     rasterio dataset context manager) is injectable for tests; default ``rasterio.open``.
+    ``include_scl=False`` skips the SCL reads (``quality`` is then None).
     """
     if not items:
         raise ValueError("items must contain at least one Sentinel-2 item")
@@ -263,7 +265,7 @@ def read_s2_window(
     dst_transform = Affine(resolution_m, 0.0, xmin, 0.0, -resolution_m, ymax)
     dst_bounds = (xmin, ymin, xmax, ymax)
     opener = opener or _default_opener
-    has_scl = any("SCL" in item.assets for item in items)
+    has_scl = include_scl and any("SCL" in item.assets for item in items)
     steps = bands + (["SCL"] if has_scl else [])
     data = np.full((len(bands), height, width), np.nan, dtype=np.float32)
     quality = np.zeros((height, width), dtype=np.uint8) if has_scl else None

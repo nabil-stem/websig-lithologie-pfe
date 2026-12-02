@@ -329,7 +329,12 @@ export interface SearchRequest {
   date_to: string; // YYYY-MM-DD
   max_cloud: number;
   sensors: SearchSensor[];
-  max_pair_gap_days: number;
+  /** EMIT granules below this coverage of the area (%) are listed last, flagged ineligible. */
+  min_emit_coverage: number;
+  /** Sentinel-2 dates kept within ± this many days of EMIT… */
+  s2_window_days: number;
+  /** …widened up to ± this many days when fewer than 2 dates are found. */
+  s2_max_window_days: number;
 }
 
 export interface EmitGranule {
@@ -352,15 +357,19 @@ export interface S2Item {
   requires_auth: false;
 }
 
-/** `score`: lower is better (gap, clouds and missing coverage penalties). */
+/** EMIT-first recommendation, already ranked by the server (eligible, coverage, clouds). */
 export interface ScenePair {
   emit_id: string;
+  /** Every tile of every kept Sentinel-2 date: several dates → cloud-free composite. */
   s2_ids: string[];
-  gap_hours: number;
+  s2_dates: string[]; // YYYY-MM-DD, chronological
+  window_days: number; // half-width of the Sentinel-2 window actually used
+  gap_hours: number; // EMIT ↔ nearest Sentinel-2 acquisition
   emit_cloud: number | null;
+  emit_coverage_pct: number;
   s2_cloud_max: number | null;
-  coverage_pct: number;
-  score: number;
+  coverage_pct: number; // area covered by EMIT and at least one Sentinel-2 date
+  eligible: boolean;
 }
 
 export interface SearchResponse { emit: EmitGranule[]; sentinel2: S2Item[]; pairs: ScenePair[] }
@@ -372,6 +381,8 @@ export interface AcquireRequest {
   roi?: import("geojson").Polygon | null;
   emit_id?: string | null;
   s2_ids: string[];
+  /** How several Sentinel-2 dates are combined per pixel (clouds removed with SCL). */
+  s2_composite?: "median" | "mean";
 }
 
 /** `JobStatus.result` of a succeeded acquisition job. */

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import asdict
+from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
 
@@ -40,13 +42,20 @@ def earthdata_status() -> str:
 
 
 def search(bbox, date_from: str, date_to: str, *, max_cloud: float, sensors: list[str],
-           max_pair_gap_days: float) -> dict:
+           min_emit_coverage: float = 80.0, s2_window_days: float = 5.0,
+           s2_max_window_days: float = 10.0) -> dict:
     session = http_session()
     emit = (search_emit(bbox, date_from, date_to, max_cloud=max_cloud, session=session)
             if "EMIT" in sensors else [])
-    s2 = (search_s2(bbox, date_from, date_to, max_cloud=max_cloud, session=session)
+    # Sentinel-2 is searched with a margin so EMIT dates near the period edges still get their
+    # full composite window.
+    margin = timedelta(days=math.ceil(s2_max_window_days))
+    s2_from = (date.fromisoformat(date_from) - margin).isoformat()
+    s2_to = (date.fromisoformat(date_to) + margin).isoformat()
+    s2 = (search_s2(bbox, s2_from, s2_to, max_cloud=max_cloud, session=session)
           if "SENTINEL2" in sensors else [])
-    pairs = (recommend_pairs(emit, s2, max_gap_days=max_pair_gap_days, bbox=bbox)
+    pairs = (recommend_pairs(emit, s2, bbox=bbox, min_emit_coverage=min_emit_coverage,
+                             window_days=s2_window_days, max_window_days=s2_max_window_days)
              if emit and s2 else [])
     return {
         "emit": [{**_public(asdict(g)), "requires_auth": True} for g in emit],

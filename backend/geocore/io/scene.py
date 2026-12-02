@@ -94,8 +94,10 @@ def write_scene(
     if stack.quality is not None:
         quality = np.asarray(stack.quality)
         floating = np.issubdtype(quality.dtype, np.floating)
+        # uint8: Sentinel-2 SCL classes; uint16: composite date bitmask; float32: EMIT clouds.
+        integer = "uint16" if quality.dtype.itemsize > 1 else "uint8"
         quality_profile = {
-            **profile, "count": 1, "dtype": "float32" if floating else "uint8",
+            **profile, "count": 1, "dtype": "float32" if floating else integer,
             "nodata": -9999 if floating else 0, "predictor": 3 if floating else 2,
         }
         values = np.where(np.isfinite(quality), quality, -9999) if floating else quality

@@ -13,8 +13,9 @@ test("Polygone d'emprise : dessin, contour qui se recoupe refusé, envoi à l'ac
       coverage_pct: 100, footprint: square(-8.2, 31.8, -7.6, 32.4), size_bytes: 1.2e9, requires_auth: true }],
     sentinel2: [{ id: "S2A_29SPR_20231127_0_L2A", datetime: "2023-11-27T11:22:10Z", cloud_cover: 0,
       coverage_pct: 100, footprint: square(-8.3, 31.7, -7.5, 32.5), mgrs: "29SPR", requires_auth: false }],
-    pairs: [{ emit_id: "EMIT_L3_RFL_002_20231127T140054", s2_ids: ["S2A_29SPR_20231127_0_L2A"], gap_hours: 2.6,
-      emit_cloud: 2, s2_cloud_max: 0, coverage_pct: 100, score: 0.1 }],
+    pairs: [{ emit_id: "EMIT_L3_RFL_002_20231127T140054", s2_ids: ["S2A_29SPR_20231127_0_L2A"],
+      s2_dates: ["2023-11-27"], window_days: 5, gap_hours: 2.6, emit_cloud: 2, emit_coverage_pct: 100,
+      s2_cloud_max: 0, coverage_pct: 100, eligible: true }],
   } }));
   await page.route("**/api/data/acquire", (route) => {
     acquireBody = route.request().postDataJSON();
@@ -79,4 +80,69 @@ test("Polygone d'emprise : dessin, contour qui se recoupe refusé, envoi à l'ac
   expect(w).toBeCloseTo(Math.min(...xs), 6); expect(e).toBeCloseTo(Math.max(...xs), 6);
   expect(s).toBeCloseTo(Math.min(...ys), 6); expect(n).toBeCloseTo(Math.max(...ys), 6);
   await saveFigure(page, testInfo, "emprise-polygone-acquisition.png");
+});
+
+// C1 (réunion du 01/12/2026): EMIT d'abord, puis composite Sentinel-2 de la fenêtre ±5 → ±10 jours.
+test("Recherche EMIT d'abord : composite Sentinel-2 proposé, médiane ou moyenne envoyée", async ({ page }, testInfo) => {
+  let searchBody: Record<string, unknown> | null = null;
+  let acquireBody: Record<string, unknown> | null = null;
+  const emitId = "EMIT_L3_RFL_002_20220819T140214";
+  const s2 = (id: string, day: string) => ({ id, datetime: `${day}T11:06:19Z`, cloud_cover: 3, coverage_pct: 70,
+    footprint: square(-7.0, 32.6, -6.6, 32.9), mgrs: id.split("_")[1], requires_auth: false });
+  await page.route("**/api/data/search", (route) => {
+    searchBody = route.request().postDataJSON();
+    return route.fulfill({ json: {
+      emit: [
+        { id: emitId, datetime: "2022-08-19T14:02:14Z", cloud_cover: 4, coverage_pct: 89,
+          footprint: square(-7.0, 32.6, -6.6, 32.9), size_bytes: 1.2e9, requires_auth: true },
+        { id: "EMIT_L3_RFL_002_20230731T130706", datetime: "2023-07-31T13:07:06Z", cloud_cover: 12, coverage_pct: 60,
+          footprint: square(-7.0, 32.6, -6.6, 32.9), size_bytes: 1.2e9, requires_auth: true },
+      ],
+      sentinel2: [s2("S2B_29SPS_20220819_0_L2A", "2022-08-19"), s2("S2A_29SPS_20220824_0_L2A", "2022-08-24"),
+        s2("S2A_29SPS_20230730_0_L2A", "2023-07-30")],
+      pairs: [
+        { emit_id: emitId, s2_ids: ["S2B_29SPS_20220819_0_L2A", "S2A_29SPS_20220824_0_L2A"],
+          s2_dates: ["2022-08-19", "2022-08-24"], window_days: 5, gap_hours: 2.7, emit_cloud: 4,
+          emit_coverage_pct: 89.3, s2_cloud_max: 3, coverage_pct: 89, eligible: true },
+        { emit_id: "EMIT_L3_RFL_002_20230731T130706", s2_ids: ["S2A_29SPS_20230730_0_L2A"],
+          s2_dates: ["2023-07-30"], window_days: 10, gap_hours: 25.7, emit_cloud: 12,
+          emit_coverage_pct: 60, s2_cloud_max: 3, coverage_pct: 60, eligible: false },
+      ],
+    } });
+  });
+  await page.route("**/api/data/acquire", (route) => {
+    acquireBody = route.request().postDataJSON();
+    return route.fulfill({ status: 202, json: { job_id: "c1-e2e", kind: "acquisition",
+      status_url: "/api/processing/jobs/c1-e2e" } });
+  });
+  await page.route("**/api/processing/jobs/c1-e2e", (route) => route.fulfill({ json: {
+    job_id: "c1-e2e", kind: "acquisition", state: "succeeded", progress: 1, step: "terminé", message: "",
+    created_at: "2026-12-02T00:00:00Z", result: { scenes: [] }, error: null } }));
+
+  await page.goto("/");
+  await page.getByRole("tab", { name: /Données/ }).click();
+  await page.getByRole("combobox", { name: /^Site/ }).selectOption("khouribga-center");
+  await expect(page.getByText(/Couverture EMIT min : 80 %/)).toBeVisible();
+  await page.getByRole("spinbutton", { name: /Fenêtre Sentinel-2/ }).fill("4");
+  await page.getByRole("button", { name: "Rechercher", exact: true }).click();
+  await expect.poll(() => searchBody).not.toBeNull();
+  expect(searchBody).toMatchObject({ min_emit_coverage: 80, s2_window_days: 4, s2_max_window_days: 10 });
+  expect(searchBody).not.toHaveProperty("max_pair_gap_days");
+
+  const cards = page.locator(".data-cards > li");
+  await expect(cards.first()).toContainText("Meilleure image EMIT");
+  await expect(cards.first()).toContainText("composite de 2 dates à ±5 j : 19/08/2022, 24/08/2022");
+  await expect(cards.nth(1)).toContainText("Couverture < 80 %");
+  await expect(cards.nth(1)).toContainText("1 date à ±10 j");
+  await saveFigure(page, testInfo, "recherche-emit-dabord.png");
+
+  await cards.first().getByRole("button", { name: "Acquérir et préparer" }).click();
+  const method = page.getByRole("combobox", { name: /Combinaison des dates Sentinel-2/ });
+  await expect(method).toHaveValue("median");
+  await method.selectOption("mean");
+  await page.getByRole("button", { name: "Lancer l'acquisition" }).click();
+  await expect.poll(() => acquireBody).not.toBeNull();
+  expect(acquireBody).toMatchObject({ emit_id: emitId, s2_composite: "mean",
+    s2_ids: ["S2B_29SPS_20220819_0_L2A", "S2A_29SPS_20220824_0_L2A"] });
+  await saveFigure(page, testInfo, "acquisition-composite.png");
 });

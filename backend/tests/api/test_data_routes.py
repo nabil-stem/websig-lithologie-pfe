@@ -184,3 +184,80 @@ def test_polygon_roi_clips_strictly_and_is_kept_in_the_manifest(client, monkeypa
     assert band.mask[-1, -1] and not band.mask[-1, 0]   # SE pixel outside, SW pixel inside
     s2_id = "s2a_20231127T112210_roi-tri"
     assert 0 < st["result"]["fraction_in_roi"][s2_id] < 0.5   # S2 window larger than the ROI
+
+
+def test_search_window_validation_and_emit_first_pairs(client, monkeypatch):
+    from dataclasses import fields
+
+    from app.services import catalog
+    from geocore.acquisition import EmitGranule, S2Item
+
+    def real(cls, ns, **changes):
+        return cls(**{f.name: getattr(ns, f.name, None) for f in fields(cls)} | changes)
+
+    bad = client.post("/api/data/search", json={
+        "bbox": BBOX, "date_from": "2023-11-01", "date_to": "2023-11-30",
+        "s2_window_days": 8, "s2_max_window_days": 5})
+    assert bad.status_code == 422 and "élargie" in bad.text
+    seen = {}
+
+    def fake_s2(bbox, date_from, date_to, **k):
+        seen["s2"] = (date_from, date_to)
+        return [real(S2Item, S2_ITEM, id=f"S2A_29SNR_202311{d}_0_L2A",
+                     datetime=f"2023-11-{d}T11:22:10Z") for d in ("22", "27")]
+
+    monkeypatch.setattr(catalog, "search_emit", lambda *a, **k: [real(EmitGranule, EMIT_GRANULE)])
+    monkeypatch.setattr(catalog, "search_s2", fake_s2)
+    body = client.post("/api/data/search", json={
+        "bbox": BBOX, "date_from": "2023-11-01", "date_to": "2023-11-30"}).json()
+    assert seen["s2"] == ("2023-10-22", "2023-12-10")        # ±10 d margin around the period
+    (pair,) = body["pairs"]
+    assert pair["s2_dates"] == ["2023-11-22", "2023-11-27"] and pair["eligible"]
+    assert pair["window_days"] == 10.0 and "score" not in pair   # 11-22 is 5 d 2.6 h away
+
+
+def test_multi_date_acquisition_builds_a_traceable_composite(client, monkeypatch, fake_network,
+                                                             data_dir):
+    import json
+    from types import SimpleNamespace as NS
+
+    from app.services import catalog
+    from app.worker.tasks import m1_tasks
+    from geocore.acquisition.composite import CompositeResult
+
+    monkeypatch.setattr(catalog, "earthdata_status", lambda: "token")
+    monkeypatch.setattr(m1_tasks, "earthdata_status", lambda: "token")
+    other = NS(**{**S2_ITEM.__dict__, "id": "S2B_29SNR_20231122_0_L2A",
+                  "datetime": "2023-11-22T11:22:10Z"})
+    seen = {}
+    monkeypatch.setattr(m1_tasks, "search_s2", lambda bbox, d0, d1, **k: (
+        seen.setdefault("range", (d0, d1)), [S2_ITEM, other])[1])
+
+    def fake_composite(items, bbox, *, method, crs, progress=None, **k):
+        seen.update(method=method, crs=crs, ids=sorted(i.id for i in items))
+        stack = _s2_stack()
+        stack.quality = np.full((40, 50), 0b11, "uint16")
+        return CompositeResult(stack=stack, dates=["2023-11-22", "2023-11-27"],
+                               items_by_date={}, clear_fraction=[0.8, 0.95],
+                               covered_fraction=0.99, method=method)
+
+    monkeypatch.setattr(m1_tasks, "composite_s2", fake_composite)
+    r = client.post("/api/data/acquire", json={
+        "label": "composite-test", "bbox": BBOX, "emit_id": EMIT_GRANULE.id,
+        "s2_ids": [S2_ITEM.id, other.id], "s2_composite": "mean"})
+    st = client.get(f"/api/processing/jobs/{r.json()['job_id']}").json()
+    assert st["state"] == "succeeded", st
+    scene = st["result"]["scenes"][0]
+    assert scene == "s2comp_20231127T112210_composite-test"      # reference = nearest to EMIT
+    assert seen["range"] == ("2023-11-22", "2023-11-27") and seen["method"] == "mean"
+    assert seen["crs"] == "EPSG:32629" and len(seen["ids"]) == 2
+    prov = json.loads((data_dir / "raw" / "sentinel2" / scene / "provenance.json").read_text())
+    assert prov["composite"]["quality_bits"] == {"0": "2023-11-22", "1": "2023-11-27"}
+    assert prov["composite"]["reference_date"] == "2023-11-27"
+    import rasterio
+
+    with rasterio.open(data_dir / "interim" / scene / "quality.tif") as q:
+        assert q.dtypes[0] == "uint16" and int(q.read(1)[0, 0]) == 3
+    bad = client.post("/api/data/acquire", json={"label": "x2", "bbox": BBOX,
+                                                 "s2_ids": [S2_ITEM.id], "s2_composite": "max"})
+    assert bad.status_code == 422

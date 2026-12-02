@@ -1,4 +1,4 @@
-"""recommend_pairs: nearest-date grouping across MGRS tiles, scoring and ordering."""
+"""recommend_pairs: EMIT-first ranking, Sentinel-2 date window (±5 → ±10 days), coverage."""
 
 import pytest
 
@@ -7,6 +7,7 @@ from geocore.acquisition.pairs import recommend_pairs
 from geocore.acquisition.stac_s2 import S2Item
 
 BBOX = (-7.0, 32.0, -6.0, 33.0)
+WEST, EAST = (-7.0, 32.0, -6.5, 33.0), (-6.5, 32.0, -6.0, 33.0)
 
 
 def _poly(west, south, east, north):
@@ -20,59 +21,74 @@ def _emit(granule_id, when, cloud, coverage, footprint=None):
                        data_url=None, size_bytes=None, checksum=None, checksum_algorithm=None)
 
 
-def _s2(item_id, when, cloud, coverage, footprint):
-    return S2Item(id=item_id, datetime=when, cloud_cover=cloud, footprint=footprint,
-                  coverage_pct=coverage, epsg=32629, mgrs=item_id[4:9],
+def _s2(tile, day, cloud=0.0, half=WEST, hour="11:13:40"):
+    item_id = f"S2A_{tile}_{day.replace('-', '')}_0_L2A"
+    return S2Item(id=item_id, datetime=f"{day}T{hour}Z", cloud_cover=cloud,
+                  footprint=_poly(*half), coverage_pct=50.0, epsg=32629, mgrs=tile,
                   boa_offset_applied=True, processing_baseline="05.09", assets={})
 
 
+# Two tiles per pass (west / east halves of the bbox), passes every 5 days + one 9 days later.
 S2 = [
-    # 2023-11-27: two MGRS tiles (west / east halves of the bbox) from the same pass.
-    _s2("S2A_29SNR_20231127_0_L2A", "2023-11-27T11:13:40.000Z", 2.0, 50.0,
-        _poly(-7.0, 32.0, -6.5, 33.0)),
-    _s2("S2A_29SPR_20231127_0_L2A", "2023-11-27T11:13:55.000Z", 8.0, 50.0,
-        _poly(-6.5, 32.0, -6.0, 33.0)),
-    # 2023-11-22: a single tile, clear sky.
-    _s2("S2B_29SNR_20231122_0_L2A", "2023-11-22T11:13:45Z", 0.0, 50.0,
-        _poly(-7.0, 32.0, -6.5, 33.0)),
+    _s2("29SNR", "2023-11-17", 1.0), _s2("29SPR", "2023-11-17", 3.0, EAST),
+    _s2("29SNR", "2023-11-22", 0.0), _s2("29SPR", "2023-11-22", 0.0, EAST),
+    _s2("29SNR", "2023-11-27", 2.0), _s2("29SPR", "2023-11-27", 8.0, EAST, "11:13:55"),
+    _s2("29SNR", "2023-12-06", 0.0),
 ]
 
 
-def test_nearest_date_groups_all_tiles_and_scores():
-    emit = [_emit("EMIT_A", "2023-11-27T14:00:54Z", 0.0, 100.0)]
+def test_window_keeps_every_date_and_tile_within_five_days():
+    emit = [_emit("EMIT_A", "2023-11-22T14:00:00Z", 0.0, 100.0)]
     (pair,) = recommend_pairs(emit, S2, bbox=BBOX)
-    assert pair.emit_id == "EMIT_A"
-    assert pair.s2_ids == ["S2A_29SNR_20231127_0_L2A", "S2A_29SPR_20231127_0_L2A"]
-    assert pair.gap_hours == pytest.approx((2 * 3600 + 46 * 60 + 59) / 3600)  # nearest tile time
-    assert pair.s2_cloud_max == 8.0 and pair.emit_cloud == 0.0
-    assert pair.coverage_pct == pytest.approx(100.0)
-    expected = pair.gap_hours / 24 + 0 / 20 + 8.0 / 20 + 0 / 10
-    assert pair.score == pytest.approx(expected)
+    # 11-17 is 5 d 2 h 46 min away: outside the ±5 d window.
+    assert pair.s2_dates == ["2023-11-22", "2023-11-27"]
+    assert pair.window_days == 5.0 and len(pair.s2_ids) == 4
+    assert pair.s2_ids[:2] == ["S2A_29SNR_20231122_0_L2A", "S2A_29SPR_20231122_0_L2A"]
+    assert pair.gap_hours == pytest.approx((2 * 3600 + 46 * 60 + 20) / 3600)
+    assert pair.s2_cloud_max == 8.0 and pair.coverage_pct == pytest.approx(100.0)
+    assert pair.eligible and pair.emit_coverage_pct == 100.0
 
 
-def test_ordering_gap_limit_and_coverage_fallback():
+def test_window_widens_to_ten_days_when_too_few_dates():
+    # ±5 d around 11-30 20:00 only reaches 11-27 (3.4 d) → widen: 12-06 (5.6 d), 11-22 (8.4 d).
+    emit = [_emit("EMIT_B", "2023-11-30T20:00:00Z", 0.0, 100.0)]
+    (pair,) = recommend_pairs(emit, S2, bbox=BBOX)
+    assert pair.window_days == 10.0
+    assert pair.s2_dates == ["2023-11-22", "2023-11-27", "2023-12-06"]
+    (narrow,) = recommend_pairs(emit, S2, bbox=BBOX, min_s2_dates=1)
+    assert narrow.window_days == 5.0 and narrow.s2_dates == ["2023-11-27"]
+    (nearest,) = recommend_pairs(emit, S2, bbox=BBOX, max_s2_dates=2)
+    assert nearest.s2_dates == ["2023-11-27", "2023-12-06"]    # 2 nearest, chronological
+
+
+def test_emit_first_ranking_without_weighted_score():
     emit = [
-        _emit("EMIT_FAR", "2023-12-15T14:00:00Z", 0.0, 100.0),  # > 5 days from any S2 → dropped
-        _emit("EMIT_CLOUDY", "2023-11-27T14:00:00Z", 60.0, 100.0),
-        _emit("EMIT_CLEAR", "2023-11-22T14:00:00Z", 0.0, 100.0),
-        _emit("EMIT_HALF", "2023-11-26T14:00:00Z", 0.0, 40.0),
+        _emit("EMIT_FAR", "2024-03-01T14:00:00Z", 0.0, 100.0),    # no S2 within 10 d → dropped
+        _emit("EMIT_PARTIAL", "2023-11-22T14:00:00Z", 0.0, 60.0),  # below 80 % → last
+        _emit("EMIT_CLOUDY", "2023-11-27T14:00:00Z", 9.0, 99.6),   # rounds to 100 %
+        _emit("EMIT_CLEAR", "2023-11-21T14:00:00Z", 2.0, 100.0),
+        _emit("EMIT_UNKNOWN", "2023-11-23T14:00:00Z", None, 100.0),
+        _emit("EMIT_95", "2023-11-24T14:00:00Z", 0.0, 95.0),
     ]
-    pairs = recommend_pairs(emit, S2)  # no bbox: min(EMIT coverage, sum of S2 coverages)
-    # CLOUDY 0.12 + 3 + 0.4 + 0 < CLEAR 0.12 + 0 + 0 + 5 < HALF 0.88 + 0 + 0.4 + 6
-    assert [pair.emit_id for pair in pairs] == ["EMIT_CLOUDY", "EMIT_CLEAR", "EMIT_HALF"]
-    cloudy, clear, half = pairs
-    assert clear.s2_ids == ["S2B_29SNR_20231122_0_L2A"] and clear.coverage_pct == 50.0
-    assert half.s2_ids[0].endswith("20231127_0_L2A") and half.coverage_pct == 40.0
-    assert half.gap_hours == pytest.approx((21 * 3600 + 13 * 60 + 40) / 3600)
-    assert cloudy.score == pytest.approx(cloudy.gap_hours / 24 + 60 / 20 + 8 / 20)
-    assert [pair.score for pair in pairs] == sorted(pair.score for pair in pairs)
-    assert recommend_pairs(emit[:1], S2, max_gap_days=30)[0].s2_ids[0].endswith("20231127_0_L2A")
+    pairs = recommend_pairs(emit, S2)
+    assert [p.emit_id for p in pairs] == [
+        "EMIT_CLEAR", "EMIT_CLOUDY", "EMIT_UNKNOWN", "EMIT_95", "EMIT_PARTIAL"]
+    assert [p.eligible for p in pairs] == [True, True, True, True, False]
+    # Without bbox: min(EMIT coverage, best per-date sum of S2 coverages) = min(60, 100).
+    assert pairs[-1].coverage_pct == 60.0
+    assert recommend_pairs(emit, S2, min_emit_coverage=50)[-1].eligible
 
 
-def test_unknown_clouds_and_empty_inputs():
-    s2 = [_s2("S2A_29SNR_20231127_0_L2A", "2023-11-27T11:13:40Z", None, 100.0, _poly(*BBOX))]
-    (pair,) = recommend_pairs([_emit("E", "2023-11-27T14:00:00Z", None, 100.0)], s2, bbox=BBOX)
-    assert pair.emit_cloud is None and pair.s2_cloud_max is None
-    assert pair.score == pytest.approx(pair.gap_hours / 24)
-    assert recommend_pairs([], s2) == [] and recommend_pairs([_emit("E", "2023-11-27T14:00Z",
-                                                                    0, 100)], []) == []
+def test_tie_on_coverage_and_clouds_prefers_the_closest_sentinel2():
+    emit = [_emit("EMIT_Y", "2023-11-25T14:00:00Z", 0.0, 100.0),
+            _emit("EMIT_X", "2023-11-22T12:00:00Z", 0.0, 100.0)]
+    assert [p.emit_id for p in recommend_pairs(emit, S2)] == ["EMIT_X", "EMIT_Y"]
+
+
+def test_validation_and_empty_inputs():
+    emit = [_emit("E", "2023-11-27T14:00:00Z", None, 100.0)]
+    with pytest.raises(ValueError):
+        recommend_pairs(emit, S2, window_days=12, max_window_days=10)
+    with pytest.raises(ValueError):
+        recommend_pairs(emit, S2, max_s2_dates=17)
+    assert recommend_pairs([], S2) == [] and recommend_pairs(emit, []) == []

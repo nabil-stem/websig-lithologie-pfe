@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { EmitGranule, S2Item, ScenePair, SearchRequest, SearchResponse } from "../../api/client";
-import { fmt, fmtBytes, fmtDateTime, fmtPct } from "./dataUtils";
+import { fmt, fmtBytes, fmtDate, fmtDateTime, fmtPct } from "./dataUtils";
 
 export const pairKey = (p: ScenePair) => `pair:${p.emit_id}:${p.s2_ids.join("+")}`;
 export const itemKey = (sensor: "EMIT" | "SENTINEL2", id: string) => `${sensor}:${id}`;
@@ -19,7 +19,8 @@ export function SearchResults({ result, request, shownKey, acquireDisabled, onSh
 }) {
   const emit = useMemo(() => new Map(result.emit.map((g) => [g.id, g])), [result.emit]);
   const s2 = useMemo(() => new Map(result.sentinel2.map((i) => [i.id, i])), [result.sentinel2]);
-  const pairs = useMemo(() => [...result.pairs].sort((a, b) => a.score - b.score), [result.pairs]);
+  // Already ranked by the server: eligible EMIT first, then coverage, then clouds.
+  const pairs = result.pairs;
   const nothing = result.emit.length === 0 && result.sentinel2.length === 0;
   const bothSensors = request.sensors.includes("EMIT") && request.sensors.includes("SENTINEL2");
 
@@ -47,9 +48,9 @@ export function SearchResults({ result, request, shownKey, acquireDisabled, onSh
             <div className="data-empty" role="status">
               {bothSensors ? (
                 <>
-                  <p>Aucune paire EMIT × Sentinel-2 à moins de {request.max_pair_gap_days} jour(s) d'écart.</p>
+                  <p>Aucune image Sentinel-2 à moins de {request.s2_max_window_days} jour(s) d'une image EMIT.</p>
                   <ul>
-                    <li>augmentez l'écart max (jours) ;</li>
+                    <li>augmentez la fenêtre élargie (jours) ;</li>
                     <li>élargissez la période ou le seuil de nuages.</li>
                   </ul>
                 </>
@@ -67,14 +68,24 @@ export function SearchResults({ result, request, shownKey, acquireDisabled, onSh
                   <li key={key} className={`data-card ${shown ? "data-card--shown" : ""}`}>
                     <div className="data-card__head">
                       <strong>EMIT {g ? fmtDateTime(g.datetime) : p.emit_id}</strong>
-                      {rank === 0 && <span className="data-tag">Meilleure paire</span>}
+                      {rank === 0 && p.eligible && <span className="data-tag">Meilleure image EMIT</span>}
+                      {!p.eligible && (
+                        <span className="data-tag data-tag--warn">Couverture &lt; {request.min_emit_coverage} %</span>
+                      )}
                     </div>
                     <dl className="kv data-kv">
-                      <dt>Écart</dt><dd>{fmt(p.gap_hours, 1)} h</dd>
-                      <dt>Nuages</dt><dd>EMIT {fmtPct(p.emit_cloud)} · S2 max {fmtPct(p.s2_cloud_max)}</dd>
+                      <dt>EMIT</dt><dd>couvre {fmtPct(p.emit_coverage_pct)} · nuages {fmtPct(p.emit_cloud)}</dd>
+                      <dt>Sentinel-2</dt>
+                      <dd>
+                        {p.s2_dates.length > 1
+                          ? `composite de ${p.s2_dates.length} dates`
+                          : "1 date"}{" "}
+                        à ±{fmt(p.window_days)} j : {p.s2_dates.map(fmtDate).join(", ")}
+                      </dd>
+                      <dt>Plus proche</dt><dd>{fmt(p.gap_hours, 1)} h d'écart</dd>
+                      <dt>Nuages S2</dt><dd>max {fmtPct(p.s2_cloud_max)} par scène (retirés pixel par pixel)</dd>
                       <dt>Couverture</dt><dd>{fmtPct(p.coverage_pct)} de l'emprise</dd>
                       <dt>Tuiles S2 (MGRS)</dt><dd>{mgrsList(p.s2_ids, s2)}</dd>
-                      <dt>Score</dt><dd>{fmt(p.score, 2)} <span className="muted small">(plus bas = meilleur)</span></dd>
                     </dl>
                     <div className="data-row">
                       <button type="button" className="btn btn--ghost" aria-pressed={shown}

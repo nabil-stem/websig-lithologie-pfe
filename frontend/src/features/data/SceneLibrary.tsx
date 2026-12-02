@@ -4,11 +4,17 @@ import { fmtDate, fmtDateTime, utcDay } from "./dataUtils";
 
 export interface SceneCouple { hsi: SceneSummary; msi: SceneSummary }
 
-/** Same UTC-day hsi + msi couples, newest first. */
-export function sameDayCouples(scenes: SceneSummary[]): SceneCouple[] {
+/** Acquisition label of a prepared scene id: `{sensor}_{YYYYMMDDTHHMMSS}_{label}`. */
+const sceneLabel = (sceneId: string) => sceneId.split("_").slice(2).join("_");
+
+/** hsi + msi couples, newest first: same UTC day, or same acquisition (a Sentinel-2 composite is
+ *  dated by its Sentinel-2 date nearest to EMIT, which may be a few days away). */
+export function sceneCouples(scenes: SceneSummary[]): SceneCouple[] {
   const couples: SceneCouple[] = [];
   for (const hsi of scenes.filter((s) => s.kind === "hsi")) {
-    for (const msi of scenes.filter((s) => s.kind === "msi" && utcDay(s.acquired_at) === utcDay(hsi.acquired_at))) {
+    const together = (msi: SceneSummary) => utcDay(msi.acquired_at) === utcDay(hsi.acquired_at)
+      || (sceneLabel(msi.scene_id) !== "" && sceneLabel(msi.scene_id) === sceneLabel(hsi.scene_id));
+    for (const msi of scenes.filter((s) => s.kind === "msi" && together(s))) {
       couples.push({ hsi, msi });
     }
   }
@@ -31,7 +37,7 @@ export function SceneLibrary({ scenes, loading, error, highlight, previewed, pre
 }) {
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
-  const couples = useMemo(() => sameDayCouples(scenes ?? []), [scenes]);
+  const couples = useMemo(() => sceneCouples(scenes ?? []), [scenes]);
   const sorted = useMemo(() => [...(scenes ?? [])].sort((a, b) => b.acquired_at.localeCompare(a.acquired_at)), [scenes]);
 
   const remove = async (scene: SceneSummary) => {
@@ -56,7 +62,7 @@ export function SceneLibrary({ scenes, loading, error, highlight, previewed, pre
 
       {couples.length > 0 && (
         <>
-          <h4 className="data-subtitle">Couples HSI + Sentinel-2 du même jour</h4>
+          <h4 className="data-subtitle">Couples HSI + Sentinel-2 (même jour ou même acquisition)</h4>
           <ul className="list">
             {couples.map((c) => (
               <li key={`${c.hsi.scene_id}|${c.msi.scene_id}`} className="data-card">

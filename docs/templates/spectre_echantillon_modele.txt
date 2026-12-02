@@ -1,0 +1,18 @@
+# Spectre de réflectance d'un échantillon (modèle pour WEBSIG_SPECTRAL_LIBRARY_DIR)
+# Un fichier par échantillon ; le nom du fichier devient le nom du spectre dans la bibliothèque,
+# p. ex. « Francolite_KH-0001.txt ». Lignes commençant par # : commentaires.
+# Colonne 1 : longueur d'onde en nm (ou en µm, détecté automatiquement si < 50).
+# Colonne 2 : réflectance entre 0 et 1. Valeur manquante : -1.23e34 (convention USGS).
+# Couvrir 400–2500 nm si possible (spectromètre de terrain ASD ou équivalent).
+# Échantillon : KH-0001 (couche phosphatée, Ouled Abdoun) — EXEMPLE, valeurs non mesurées
+400 0.21
+500 0.27
+700 0.36
+1000 0.42
+1400 0.38
+1900 0.33
+2100 0.41
+2200 0.40
+2320 0.37
+2360 0.39
+2500 0.35

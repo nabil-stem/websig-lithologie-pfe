@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
 import {
   api,
+  m5Api,
   type CoregistrationParams,
+  type HsiDirectReport,
   type JobFile,
   type RegistrationReport,
   type SceneSummary,
 } from "../../api/client";
+
+/** "fusion": EMIT recalé sur Sentinel-2 puis affiné à 10 m ; "hsi": EMIT seul, sans Sentinel-2. */
+type Mode = "fusion" | "hsi";
 import { JobProgress } from "./JobProgress";
 import { RegistrationReportView } from "./RegistrationReportView";
 import { useJob } from "./useJob";
@@ -33,6 +38,8 @@ export function CoregistrationPanel({ onCubeReady, initialHsi, initialMsi }: {
   useEffect(() => { if (initialHsi) setHsiId(initialHsi); }, [initialHsi]);
   useEffect(() => { if (initialMsi) setMsiId(initialMsi); }, [initialMsi]);
   const [params, setParams] = useState<CoregistrationParams>(DEFAULTS);
+  const [mode, setMode] = useState<Mode>("fusion");
+  const [hsiReport, setHsiReport] = useState<HsiDirectReport | null>(null);
   const [jobId, setJobId] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [report, setReport] = useState<RegistrationReport | null>(null);
@@ -53,7 +60,18 @@ export function CoregistrationPanel({ onCubeReady, initialHsi, initialMsi }: {
 
   useEffect(() => {
     if (!jobId || !status) return;
-    if (status.state === "succeeded") {
+    if (status.state === "succeeded" && status.kind === "hsi_direct") {
+      Promise.all([m5Api.hsiDirectReport(jobId), api.jobFiles(jobId)])
+        .then(([r, f]) => {
+          setHsiReport(r);
+          setFiles(f);
+          onCubeReady?.(jobId);
+          const msg = `${r.fusion.band_count} bandes, ${r.fusion.width} × ${r.fusion.height} px à ${r.fusion.resolution_m} m`;
+          setToast(`Cube hyperspectral prêt — ${msg}`);
+          notify("Cube hyperspectral prêt", msg);
+        })
+        .catch((e: Error) => setSubmitError(e.message));
+    } else if (status.state === "succeeded") {
       Promise.all([api.coregistrationReport(jobId), api.jobFiles(jobId)])
         .then(([r, f]) => {
           setReport(r);
@@ -65,14 +83,14 @@ export function CoregistrationPanel({ onCubeReady, initialHsi, initialMsi }: {
         })
         .catch((e: Error) => setSubmitError(e.message));
     } else if (status.state === "failed") {
-      setToast("Le recalage a échoué");
-      notify("Recalage", "Échec du traitement");
+      setToast(status.kind === "hsi_direct" ? "La préparation du cube a échoué" : "Le recalage a échoué");
+      notify("Traitement", "Échec du traitement");
     }
   }, [jobId, status?.state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Ctrl+Entrée launches, with the same guard as the button (both scenes chosen, nothing running).
   useKeydown((e) => {
-    if (!isPrimary(e) || e.key !== "Enter" || !hsiId || !msiId || running) return;
+    if (!isPrimary(e) || e.key !== "Enter" || !ready || running) return;
     void start();
     return true;
   });
@@ -80,13 +98,17 @@ export function CoregistrationPanel({ onCubeReady, initialHsi, initialMsi }: {
   const start = async () => {
     setSubmitError(null);
     setReport(null);
+    setHsiReport(null);
     setFiles([]);
     setToast(null);
     if ("Notification" in window && Notification.permission === "default") {
       void Notification.requestPermission();
     }
     try {
-      setJobId((await api.startCoregistration(hsiId, msiId, params)).job_id);
+      const accepted = mode === "hsi"
+        ? await m5Api.startHsiDirect(hsiId, { hsi_bin: params.hsi_bin })
+        : await api.startCoregistration(hsiId, msiId, params);
+      setJobId(accepted.job_id);
     } catch (e) {
       setSubmitError(e instanceof Error ? e.message : String(e));
     }
@@ -95,13 +117,29 @@ export function CoregistrationPanel({ onCubeReady, initialHsi, initialMsi }: {
   const hsi = scenes.filter((s) => s.kind === "hsi");
   const msi = scenes.filter((s) => s.kind === "msi");
   const running = status?.state === "queued" || status?.state === "running";
+  const ready = mode === "hsi" ? !!hsiId : !!hsiId && !!msiId;
 
   return (
     <section className="panel">
-      <h2>Recalage HSI → grille Sentinel-2</h2>
+      <h2>{mode === "hsi" ? "Cube hyperspectral seul (EMIT)" : "Recalage HSI → grille Sentinel-2"}</h2>
+      <div className="data-row" role="radiogroup" aria-label="Mode de préparation du cube">
+        <label className="field check">
+          <input type="radio" name="cube-mode" checked={mode === "fusion"} disabled={running}
+            onChange={() => setMode("fusion")} />
+          Fusion EMIT + Sentinel-2 (10 m)
+        </label>
+        <label className="field check">
+          <input type="radio" name="cube-mode" checked={mode === "hsi"} disabled={running}
+            onChange={() => setMode("hsi")} />
+          EMIT seul (hyperspectral direct, 60 m)
+        </label>
+      </div>
       <p className="muted small">
-        Corrélation de phase pondérée (Hann + passe-bas gaussien) sur fenêtres glissantes, modèle
-        parcimonieux, fusion en une seule interpolation et export COG.
+        {mode === "hsi"
+          ? "Le géologue travaille directement sur l'image hyperspectrale : ni Sentinel-2, ni recalage, ni fusion. "
+            + "Le cube EMIT est projeté en UTM à sa résolution native et sert à l'annotation (M4) et au démélange (M5)."
+          : "Corrélation de phase pondérée (Hann + passe-bas gaussien) sur fenêtres glissantes, modèle "
+            + "parcimonieux, fusion en une seule interpolation et export COG."}
       </p>
 
       <label className="field">
@@ -115,6 +153,17 @@ export function CoregistrationPanel({ onCubeReady, initialHsi, initialMsi }: {
           ))}
         </select>
       </label>
+      {mode === "hsi" && (
+        <label className="field">
+          Bandes EMIT
+          <select value={params.hsi_bin}
+            onChange={(e) => setParams({ ...params, hsi_bin: Number(e.target.value) as 1 | 2 })}>
+            <option value={2}>Moyenne de 2 bandes voisines (≈ 15 nm, cube 2× plus léger)</option>
+            <option value={1}>Bandes natives (≈ 7,5 nm)</option>
+          </select>
+        </label>
+      )}
+      {mode === "fusion" && (
       <label className="field">
         Référence Sentinel-2
         <select value={msiId} onChange={(e) => setMsiId(e.target.value)}>
@@ -126,8 +175,9 @@ export function CoregistrationPanel({ onCubeReady, initialHsi, initialMsi }: {
           ))}
         </select>
       </label>
+      )}
 
-      <details>
+      <details hidden={mode === "hsi"}>
         <summary>Paramètres avancés</summary>
         <div className="grid2">
           <label className="field">
@@ -174,9 +224,11 @@ export function CoregistrationPanel({ onCubeReady, initialHsi, initialMsi }: {
         </div>
       </details>
 
-      <button className="btn" onClick={start} disabled={!hsiId || !msiId || running}
+      <button className="btn" onClick={start} disabled={!ready || running}
         aria-keyshortcuts="Control+Enter" title="Ctrl+Entrée">
-        {running ? "Recalage en cours…" : "Lancer le recalage"}
+        {mode === "hsi"
+          ? (running ? "Préparation en cours…" : "Préparer le cube hyperspectral")
+          : (running ? "Recalage en cours…" : "Lancer le recalage")}
       </button>
       {submitError && <p className="error">{submitError}</p>}
       {error && <p className="error">{error}</p>}
@@ -187,6 +239,21 @@ export function CoregistrationPanel({ onCubeReady, initialHsi, initialMsi }: {
         </div>
       )}
       {report && jobId && <RegistrationReportView report={report} files={files} jobId={jobId} />}
+      {hsiReport && (
+        <div className="report">
+          <h3>Cube hyperspectral (EMIT seul)</h3>
+          <dl className="kv">
+            <dt>Scène</dt><dd className="mono">{hsiReport.inputs.hsi.scene_id}</dd>
+            <dt>Bandes</dt><dd>{hsiReport.fusion.band_count} (moyenne par {hsiReport.fusion.hsi_bin})</dd>
+            <dt>Grille</dt>
+            <dd>{hsiReport.fusion.width} × {hsiReport.fusion.height} px à {hsiReport.fusion.resolution_m} m, {hsiReport.fusion.crs}</dd>
+            <dt>Taille</dt><dd>{(hsiReport.fusion.size_bytes / 1e6).toFixed(0)} Mo</dd>
+          </dl>
+          <p className="muted small">
+            Cube actif pour l'annotation (Alt+3) et le démélange (Alt+4). {hsiReport.limitations.join(" ")}
+          </p>
+        </div>
+      )}
     </section>
   );
 }

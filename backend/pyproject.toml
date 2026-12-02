@@ -41,6 +41,8 @@ include = ["app*", "geocore*"]
 
 [tool.setuptools.package-data]
 app = ["resources/*.json"]
+# USGS mineral library of M5 (not a Python file: must be declared or the wheel omits it).
+geocore = ["m5_unmixing/data/*.npz"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -4,18 +4,20 @@ import { api, type Health } from "./api/client";
 import { DataPanel } from "./features/data/DataPanel";
 import { AnnotationPanel } from "./features/annotation/AnnotationPanel";
 import { CoregistrationPanel } from "./features/processing/CoregistrationPanel";
+import { UnmixingPanel } from "./features/unmixing/UnmixingPanel";
 import { JobProgress } from "./features/processing/JobProgress";
 import { useJob } from "./features/processing/useJob";
 import { MapCanvas, type MapClick } from "./map/MapCanvas";
 import { ShortcutHelp } from "./components/ShortcutHelp";
 import { digitOf, useKeydown } from "./shortcuts";
 
-type Tab = "data" | "m3" | "m4";
+type Tab = "data" | "m3" | "m4" | "m5";
 
 const TABS: { id: Tab; label: string; owner: string }[] = [
   { id: "data", label: "Données", owner: "PFE 1" },
   { id: "m3", label: "Recalage", owner: "M3" },
   { id: "m4", label: "Annotation", owner: "M4" },
+  { id: "m5", label: "Démélange", owner: "M5" },
 ];
 
 function HealthBadge() {
@@ -171,6 +173,9 @@ export default function App() {
         )}
         <div hidden={tab !== "m4"}>
           <AnnotationPanel map={map} lastClick={lastClick} cubeJobId={cubeJobId} active={tab === "m4"} />
+        </div>
+        <div hidden={tab !== "m5"}>
+          <UnmixingPanel map={map} cubeJobId={cubeJobId} active={tab === "m5"} />
         </div>
       </aside>
       <main className="mapwrap">

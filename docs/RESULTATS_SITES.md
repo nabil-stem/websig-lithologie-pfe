@@ -82,6 +82,21 @@ nuages ≤ 20 %. Végétation : part des pixels NDVI > 0,3 sur l'image Sentinel-
 - **Reproduire.** Recherche dans l'onglet Données avec le site choisi ; les chiffres ci-dessus
   viennent de `search_emit` (CMR) et d'une lecture Sentinel-2 à 30 m.
 
-## 6. Ce qui reste à établir avec l'OCP
+## 6. Youssoufia de bout en bout (2026-12-02)
+Chaîne complète de l'application sur le nouveau site, par l'API réelle (`lab/pipeline/run_site.py`
+et `run_hsi_direct.py`) :
+
+| Étape | Résultat |
+|---|---|
+| Recherche « EMIT d'abord » | EMIT du 16/08/2023 (couverture 100 %, nuages 0 %) ; 4 dates Sentinel-2 à ±5 j |
+| Composite Sentinel-2 (médiane) | **96 % de l'emprise** observée sans nuage, contre 86 % pour la meilleure date seule |
+| Recalage (M3) | **40,2 → 16,3 m**, hold-out **15,2 m** ; translation (gain affine 18 % < 20 %), décalage 35 m E / 11 m N |
+| Fusion hybride | cube 135 bandes à 10 m, 2461 × 1898 px, 765 Mo ; acquisition 2 min 16, recalage + fusion 1 min 20 |
+| Démélange SWIR (M5, 10 m) | 65 s ; carbonates à 2312 nm (type dolomite) et 2326–2341 nm (type calcite), argiles Al-OH à 2208 nm, un matériau sans absorption nette qui suit la bande d'exploitation |
+| EMIT seul (60 m) | cube 13 s, démélange 5 s (mêmes familles), annotation M4 3 s avec NDVI tiré d'EMIT |
+
+Le hold-out (15,2 m) est du même ordre qu'à Khouribga (12,9 m) et Benguerir (19,4 m).
+
+## 7. Ce qui reste à établir avec l'OCP
 La précision thématique (OA, précision utilisateur et producteur) exige des points de vérité terrain :
 voir `QUESTIONS_ENCADRANT.md`. L'outil de calibration (`scripts/calibrate_m4.py`) est prêt.

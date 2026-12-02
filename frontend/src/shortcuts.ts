@@ -36,6 +36,7 @@ export const SHORTCUTS: { section: string; items: [string[], string][] }[] = [
     [["Alt", "1"], "Onglet Données"],
     [["Alt", "2"], "Onglet Recalage"],
     [["Alt", "3"], "Onglet Annotation"],
+    [["Alt", "4"], "Onglet Démélange"],
     [["?"], "Afficher ou masquer cette aide"],
   ] },
   { section: "Données : emprise", items: [
@@ -47,7 +48,7 @@ export const SHORTCUTS: { section: string; items: [string[], string][] }[] = [
     [["Suppr"], "Polygone : annuler le dessin"],
   ] },
   { section: "Recalage", items: [
-    [["Ctrl", "Entrée"], "Lancer le recalage"],
+    [["Ctrl", "Entrée"], "Lancer le recalage ou préparer le cube EMIT seul"],
   ] },
   { section: "Annotation", items: [
     [["I"], "Mode Inspecter (spectre du pixel cliqué)"],
@@ -55,5 +56,8 @@ export const SHORTCUTS: { section: string; items: [string[], string][] }[] = [
     [["1", "…", "9"], "Choisir la classe active (ordre de la palette)"],
     [["Ctrl", "Z"], "Retirer la dernière graine"],
     [["Ctrl", "Entrée"], "Lancer la propagation"],
+  ] },
+  { section: "Démélange", items: [
+    [["Ctrl", "Entrée"], "Lancer le démélange sur le cube actif"],
   ] },
 ];

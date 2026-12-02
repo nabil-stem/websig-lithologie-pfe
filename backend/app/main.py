@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.data import scenes
-from app.api.processing import coregistration, segmentation, spectrum
+from app.api.processing import coregistration, segmentation, spectrum, unmixing
 from app.api.processing import jobs as processing_jobs
 from app.core.config import get_settings
 from app.services.sites import load_sites
@@ -31,7 +31,7 @@ app = FastAPI(
     description=(
         "WebSIG de traitement géospatial et de segmentation lithologique. "
         "`/api/data/*` : PFE 1 (acquisition, préparation). "
-        "`/api/processing/*` : PFE 2 (recalage, segmentation)."
+        "`/api/processing/*` : PFE 2 (recalage, segmentation, hyperspectral direct, démélange)."
     ),
 )
 app.add_middleware(
@@ -45,6 +45,7 @@ app.include_router(processing_jobs.router)
 app.include_router(coregistration.router)
 app.include_router(spectrum.router)
 app.include_router(segmentation.router)
+app.include_router(unmixing.router)
 
 
 @app.get("/api/health", tags=["system"])

@@ -17,7 +17,16 @@ export interface SpectrumSeries {
 const UI_REVISION = "spectral-inspector";
 
 /** VNIR/SWIR reflectance chart with diagnostic absorption windows and atmospheric gaps shaded. */
-export function SpectralChart({ series, height = 300 }: { series: SpectrumSeries[]; height?: number }) {
+export function SpectralChart({ series, height = 300, xRange = [380, 2500], showLegend = true, uiRevision = UI_REVISION }: {
+  series: SpectrumSeries[];
+  height?: number;
+  /** Wavelength axis range (nm); e.g. [1990, 2460] for a SWIR-only analysis. */
+  xRange?: [number, number];
+  /** Off when the caller already shows a colour key (e.g. the M5 endmember table). */
+  showLegend?: boolean;
+  /** Plotly keeps the user's zoom while this is unchanged; change it to reset the axes. */
+  uiRevision?: string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -53,16 +62,16 @@ export function SpectralChart({ series, height = 300 }: { series: SpectrumSeries
           : "%{x:.0f} nm<br>ρ = %{y:.4f}<extra>%{fullData.name}</extra>",
       })),
       {
-        uirevision: UI_REVISION,
+        uirevision: uiRevision,
         height, margin: { l: 48, r: 12, t: 12, b: 40 }, paper_bgcolor: "rgba(0,0,0,0)",
         plot_bgcolor: "rgba(0,0,0,0)", font: { color: fg, size: 11 },
-        xaxis: { title: { text: "Longueur d'onde (nm)" }, range: [380, 2500], gridcolor: "rgba(128,128,128,.2)" },
+        xaxis: { title: { text: "Longueur d'onde (nm)" }, range: xRange, gridcolor: "rgba(128,128,128,.2)" },
         yaxis: { title: { text: "Réflectance" }, rangemode: "tozero", gridcolor: "rgba(128,128,128,.2)" },
-        legend: { orientation: "h", y: -0.25 }, shapes, annotations,
+        showlegend: showLegend, legend: { orientation: "h", y: -0.25 }, shapes, annotations,
       },
       { displaylogo: false, responsive: true },
     );
-  }, [series, height]);
+  }, [series, height, xRange, showLegend, uiRevision]);
 
   useEffect(() => {
     const el = ref.current;

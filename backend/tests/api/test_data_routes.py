@@ -272,3 +272,23 @@ def test_acquire_accepts_every_item_a_full_composite_window_can_hold(client, mon
     AcquireRequest(label="window-max", bbox=BBOX, s2_ids=ids)
     with pytest.raises(ValueError):
         AcquireRequest(label="window-max", bbox=BBOX, s2_ids=ids * 2)
+
+
+def test_composite_reference_date_skips_a_date_that_barely_covers_the_area():
+    """Youssoufia: 08-17 is nearest to EMIT but covers 3 % → 08-14 (86 %) gives grid and date."""
+    from types import SimpleNamespace as NS
+
+    from app.worker.tasks.m1_tasks import reference_item
+
+    def item(day, cover):
+        return NS(id=f"S2A_29SNR_{day.replace('-', '')}_0_L2A", datetime=f"{day}T11:22:10Z",
+                  coverage_pct=cover)
+
+    items = [item("2023-08-12", 4.0), item("2023-08-14", 86.0), item("2023-08-17", 3.0),
+             item("2023-08-19", 82.0)]
+    days = ["2023-08-12", "2023-08-14", "2023-08-17", "2023-08-19"]
+    emit = "EMIT_L2A_RFL_001_20230816T145151"
+    assert reference_item(items, days, emit).id == "S2A_29SNR_20230814_0_L2A"
+    assert reference_item(items, days, None).id == "S2A_29SNR_20230819_0_L2A"
+    low = [item("2023-08-12", 10.0), item("2023-08-17", 30.0)]
+    assert reference_item(low, ["2023-08-12", "2023-08-17"], emit).id.endswith("20230817_0_L2A")

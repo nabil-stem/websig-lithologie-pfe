@@ -84,6 +84,8 @@ export interface JobFile {
 
 /** Subset of backend report.json actually rendered by the UI. */
 export interface RegistrationReport {
+  /** "hsi_direct": EMIT-only cube (no Sentinel-2, recalage or fusion): rmse & co. absent. */
+  mode?: "hsi_direct";
   inputs: {
     hsi: { scene_id: string; sensor: string; acquired_at: string };
     msi: { scene_id: string; sensor: string; acquired_at: string };
@@ -103,6 +105,59 @@ export interface RegistrationReport {
     hsi_bin?: number; sharpening?: SharpeningInfo; backend?: string;
   } | null;
   absolute_accuracy?: { indicative_m: number | null; s2_geolocation_ce95_m?: number; note: string; reference?: string };
+}
+
+/** Module 5 — EMIT-only cube ("hyperspectral direct") and spectral unmixing. */
+export interface HsiDirectParams { hsi_bin: 1 | 2; resolution_m?: number | null }
+
+export interface HsiDirectReport {
+  mode: "hsi_direct";
+  inputs: { hsi: { scene_id: string; sensor: string; acquired_at: string } };
+  fusion: { file: string; band_count: number; width: number; height: number; crs: string;
+    size_bytes: number; hsi_bin: number; resolution_m: number };
+  limitations: string[];
+}
+
+export interface UnmixingParams {
+  n_endmembers: number | null; // null = estimated by HySime (capped)
+  max_endmembers: number;
+  spectral_range: "full" | "swir";
+}
+
+export interface UnmixingCandidate { name: string; mineral: string; sam_deg: number; swir_cr_sam_deg: number | null }
+
+export interface UnmixingEndmember {
+  index: number;
+  label: string;
+  title: string;
+  spectrum: number[];
+  mean_abundance: number;
+  swir_depth: number | null;
+  diagnostic: boolean;
+  absorption: { position_nm: number; depth: number; family: string; family_hint: string } | null;
+  confidence: "forte" | "moyenne" | "faible";
+  candidates: UnmixingCandidate[];
+}
+
+export interface UnmixingReport {
+  job_id: string;
+  cube_job_id: string;
+  cube_mode: string;
+  spectral_range: "full" | "swir";
+  range_nm: [number, number];
+  bands_used: number;
+  wavelengths_nm: number[];
+  processing: { width: number; height: number; overview_factor: number; resolution_m: number; crs: string };
+  sample_pixels: number;
+  hysime_estimate: number;
+  n_endmembers: number;
+  n_endmembers_source: string;
+  endmembers: UnmixingEndmember[];
+  rmse: { median: number | null; p95: number | null };
+  library: string;
+  library_size: number;
+  files: { abundances: string; rmse: string; endmembers: string };
+  limitations: string[];
 }
 
 export interface SpectrumBand {
@@ -154,6 +209,15 @@ export const api = {
     request<JobAccepted>(`/api/processing/demo?seconds=${seconds}&steps=${steps}`, { method: "POST" }),
   job: (id: string) => request<JobStatus>(`/api/processing/jobs/${id}`),
   cancelJob: (id: string) => request<void>(`/api/processing/jobs/${id}`, { method: "DELETE" }),
+};
+
+export const m5Api = {
+  startHsiDirect: (hsi_scene_id: string, params: HsiDirectParams) =>
+    request<JobAccepted>("/api/processing/hsi-direct", json({ hsi_scene_id, params })),
+  startUnmixing: (cube_job_id: string, params: UnmixingParams) =>
+    request<JobAccepted>("/api/processing/unmixing", json({ cube_job_id, params })),
+  unmixingReport: (id: string) => request<UnmixingReport>(`/api/processing/unmixing/${id}/report`),
+  hsiDirectReport: (id: string) => request<HsiDirectReport>(`/api/processing/coregistration/${id}/report`),
 };
 
 export const isFinal = (s: JobState) => s === "succeeded" || s === "failed" || s === "cancelled";

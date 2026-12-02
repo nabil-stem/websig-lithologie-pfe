@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     # Optional JSON of study sites merged over app/resources/sites.json (add, replace, or null to
     # hide a site). See app/services/sites.py and docs/EXPLOITATION.md.
     sites_file: Path | None = None
+    # Optional folder of extra reference spectra (two columns: wavelength nm or µm,
+    # reflectance) merged with the built-in USGS mineral library for M5 identification.
+    spectral_library_dir: Path | None = None
     # Production
     job_retention_days: int = 30   # finished jobs older than this are deleted by the beat task
     task_soft_time_limit_s: int = 3 * 3600

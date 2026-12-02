@@ -77,6 +77,12 @@ def run_pipeline(
     progress(0.02, "lecture", "Lecture du cube fusionné autour des graines")
     hsi_bands = [b for b in meta["bands"] if b["source"] == "HSI"]
     s2 = {b["name"]: b["index"] for b in meta["bands"] if b["source"] == "Sentinel-2"}
+    if not {"B04", "B08"} <= s2.keys() and hsi_bands:
+        # HSI-only cube: NDVI from the hyperspectral bands closest to B04 (665) and B08 (833).
+        wl_hsi = np.array([b["wavelength_nm"] for b in hsi_bands])
+        red, nir = (hsi_bands[int(np.argmin(np.abs(wl_hsi - t)))] for t in (665.0, 833.0))
+        if abs(red["wavelength_nm"] - 665) <= 30 and abs(nir["wavelength_nm"] - 833) <= 40:
+            s2 = {"B04": red["index"], "B08": nir["index"]}
     need_ndvi = params["ndvi_exclusion"] and {"B04", "B08"} <= s2.keys()
     indexes = [b["index"] for b in hsi_bands] + ([s2["B04"], s2["B08"]] if need_ndvi else [])
     bounds = _seed_bounds(list(seed_objs) + list(extent_points), meta["crs"], params["margin_m"])

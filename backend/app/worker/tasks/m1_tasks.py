@@ -45,12 +45,25 @@ def s2_id_date(s2_id: str) -> str:
     return f"{stamp[:4]}-{stamp[4:6]}-{stamp[6:8]}"
 
 
-def reference_item(items, days: list[str], emit_id: str | None):
-    """Item giving the composite its grid (EPSG) and time: nearest to EMIT, else middle date."""
+def reference_item(items, days: list[str], emit_id: str | None, min_coverage: float = 50.0):
+    """Item giving the composite its grid (EPSG) and acquisition time.
+
+    Among the dates whose tiles cover at least ``min_coverage`` % of the area (summed per date,
+    capped at 100), the one nearest to EMIT (else the middle one); if no date reaches it, the
+    best-covered date. A date nearest in time but covering 3 % of the area (orbit edge, seen at
+    Youssoufia) would otherwise give the composite a misleading date.
+    """
+    coverage: dict[str, float] = {}
+    for item in items:
+        day = s2_id_date(item.id)
+        coverage[day] = min(100.0, coverage.get(day, 0.0) + (item.coverage_pct or 0.0))
+    candidates = ([day for day in days if coverage.get(day, 0.0) >= min_coverage]
+                  or [max(days, key=lambda day: coverage.get(day, 0.0))])
     if emit_id:
         target = parse_datetime(emit_date_from_id(emit_id))
-        return min(items, key=lambda i: (abs(parse_datetime(i.datetime) - target), i.id))
-    middle = days[len(days) // 2]
+        pool = [i for i in items if s2_id_date(i.id) in candidates]
+        return min(pool, key=lambda i: (abs(parse_datetime(i.datetime) - target), i.id))
+    middle = candidates[len(candidates) // 2]
     return min((i for i in items if s2_id_date(i.id) == middle), key=lambda i: i.id)
 
 

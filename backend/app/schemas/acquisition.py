@@ -8,9 +8,11 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from geocore.acquisition.pairs import MAX_S2_DATES
 from geocore.io.clip import validate_roi
 
 MAX_SIDE_KM = 80.0          # keeps a single acquisition within one EMIT swath and a few S2 tiles
+MAX_ITEMS_PER_DATE = 8      # Sentinel-2 items of one date over an 80 km box (tiles × datastrips)
 
 
 class SearchRequest(BaseModel):
@@ -68,8 +70,9 @@ class AcquireRequest(BaseModel):
         "Polygone GeoJSON (WGS 84) dessiné sur la carte : découpage strict, pixels hors polygone "
         "mis à nodata"))
     emit_id: str | None = Field(None, pattern=r"^EMIT_[A-Za-z0-9_]+$")
-    # Up to 16 dates × a few MGRS tiles; several dates → cloud-free composite.
-    s2_ids: list[str] = Field(default_factory=list, max_length=64)
+    # Up to MAX_S2_DATES dates × MAX_ITEMS_PER_DATE items (several MGRS tiles, each possibly split
+    # in complementary _0/_1 datastrips); several dates → cloud-free composite.
+    s2_ids: list[str] = Field(default_factory=list, max_length=MAX_S2_DATES * MAX_ITEMS_PER_DATE)
     s2_composite: Literal["median", "mean"] = "median"
 
     @field_validator("bbox")

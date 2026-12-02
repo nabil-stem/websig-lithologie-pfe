@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     s2_safe_dir: Path | None = None
     # NASA Earthdata Login token for EMIT downloads (Bearer). Never logged nor returned by the API.
     earthdata_token: SecretStr | None = None
+    # Optional JSON of study sites merged over app/resources/sites.json (add, replace, or null to
+    # hide a site). See app/services/sites.py and docs/EXPLOITATION.md.
+    sites_file: Path | None = None
     # Production
     job_retention_days: int = 30   # finished jobs older than this are deleted by the beat task
     task_soft_time_limit_s: int = 3 * 3600

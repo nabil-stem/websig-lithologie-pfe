@@ -44,11 +44,17 @@ export function ZoneSection({
           <option value="">{bbox && !siteId ? "— emprise dessinée —" : "— choisir un site —"}</option>
           {basins.map(([basin, list]) => (
             <optgroup key={basin} label={basin}>
-              {list.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              {list.map((s) => (
+                <option key={s.id} value={s.id}>{s.name}{s.status === "provisional" ? " (provisoire)" : ""}</option>
+              ))}
             </optgroup>
           ))}
         </select>
       </label>
+      {site?.status === "provisional" && (
+        <p className="data-hint small">Emprise provisoire, à confirmer avec l'encadrant ou la cliente.</p>
+      )}
+      {site?.geology && <p className="small">{site.geology}</p>}
       {site?.note && <p className="muted small">{site.note}</p>}
       {sitesError && <p className="error small" role="alert">{sitesError}</p>}
 

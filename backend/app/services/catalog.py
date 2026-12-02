@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import json
 import math
 from dataclasses import asdict
 from datetime import date, timedelta
-from functools import lru_cache
 from pathlib import Path
 
 import requests
@@ -16,13 +14,7 @@ from geocore.acquisition.cmr_emit import search_emit
 from geocore.acquisition.pairs import recommend_pairs
 from geocore.acquisition.stac_s2 import search_s2
 
-SITES_FILE = Path(__file__).resolve().parents[1] / "resources" / "sites.json"
 USER_AGENT = "websig-lithologie/0.1 (EMINES PFE)"
-
-
-@lru_cache
-def load_sites() -> dict[str, dict]:
-    return json.loads(SITES_FILE.read_text("utf-8"))
 
 
 def http_session() -> requests.Session:

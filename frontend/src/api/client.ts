@@ -317,7 +317,18 @@ export interface ReportSummary {
 
 export type Bbox = [number, number, number, number]; // [west, south, east, north] in EPSG:4326 degrees
 
-export interface Site { id: string; name: string; basin: string; bbox: Bbox; note?: string }
+/** Study site from the server catalogue (built-in + optional WEBSIG_SITES_FILE). */
+export interface Site {
+  id: string;
+  name: string;
+  basin: string;
+  bbox: Bbox;
+  /** "provisional": box still to be confirmed with the supervisor or the client. */
+  status: "validated" | "provisional";
+  date?: string; // reference EMIT acquisition, YYYY-MM-DD
+  geology?: string;
+  note?: string;
+}
 
 export interface CredentialsStatus { earthdata: "token" | "netrc" | "missing" }
 

@@ -2,61 +2,67 @@
   "khouribga": {
     "name": "Ouled Abdoun — AOI complète",
     "basin": "Ouled Abdoun (Khouribga)",
-    "bbox": [
-      -7.0,
-      32.6,
-      -6.5,
-      32.95
-    ],
+    "bbox": [-7.0, 32.6, -6.5, 32.95],
     "date": "2022-08-19",
+    "geology": "Série phosphatée Maastrichtien–Yprésien : phosphates, marnes, calcaires et silex.",
     "note": "≈ 47 × 39 km ; trace EMIT du 19/08/2022 couvre ≈ 84 %"
   },
   "khouribga-center": {
     "name": "Khouribga — zone de développement",
     "basin": "Ouled Abdoun (Khouribga)",
-    "bbox": [
-      -6.95,
-      32.66,
-      -6.7,
-      32.86
-    ],
+    "bbox": [-6.95, 32.66, -6.7, 32.86],
     "date": "2022-08-19",
+    "geology": "Série phosphatée Maastrichtien–Yprésien : phosphates, marnes, calcaires et silex.",
     "note": "≈ 23 × 22 km autour des exploitations"
   },
   "khouribga-demo": {
     "name": "Khouribga — mini ROI",
     "basin": "Ouled Abdoun (Khouribga)",
-    "bbox": [
-      -6.85,
-      32.75,
-      -6.8,
-      32.8
-    ],
+    "bbox": [-6.85, 32.75, -6.8, 32.8],
     "date": "2022-08-19",
     "note": "trop petite pour des fenêtres de 128 px"
   },
   "benguerir": {
     "name": "Benguerir — AOI",
-    "basin": "Gantour (Benguerir)",
-    "bbox": [
-      -8.05,
-      32.12,
-      -7.75,
-      32.38
-    ],
+    "basin": "Gantour (Benguerir, Youssoufia)",
+    "bbox": [-8.05, 32.12, -7.75, 32.38],
     "date": "2023-11-27",
+    "geology": "Série phosphatée Maastrichtien–Yprésien du bassin des Gantour.",
     "note": "≈ 28 × 29 km ; paire EMIT + Sentinel-2 du même jour (27/11/2023)"
   },
   "benguerir-center": {
     "name": "Benguerir — mine OCP",
-    "basin": "Gantour (Benguerir)",
-    "bbox": [
-      -7.92,
-      32.17,
-      -7.76,
-      32.33
-    ],
+    "basin": "Gantour (Benguerir, Youssoufia)",
+    "bbox": [-7.92, 32.17, -7.76, 32.33],
     "date": "2023-11-27",
+    "geology": "Série phosphatée Maastrichtien–Yprésien du bassin des Gantour.",
     "note": "≈ 15 × 18 km centré sur la mine à ciel ouvert (délimitée sur Sentinel-2 du 27/11/2023)"
+  },
+  "youssoufia": {
+    "name": "Youssoufia — exploitations",
+    "basin": "Gantour (Benguerir, Youssoufia)",
+    "bbox": [-8.58, 32.14, -8.32, 32.31],
+    "status": "provisional",
+    "date": "2023-08-16",
+    "geology": "Partie ouest du bassin des Gantour : même série phosphatée qu'à Benguerir.",
+    "note": "≈ 24 × 19 km sur la bande d'exploitation à l'est et au sud de la ville (délimitée sur Sentinel-2 du 14/07/2024) ; 3 granules EMIT exploitables (2023-06-16, 2023-07-27, 2023-08-16)"
+  },
+  "fes-prerif": {
+    "name": "Fès — collines du Prérif",
+    "basin": "Prérif et Moyen Atlas (hors phosphate)",
+    "bbox": [-5.10, 34.07, -4.85, 34.25],
+    "status": "provisional",
+    "date": "2023-08-17",
+    "geology": "Prérif : marnes néogènes et rides calcaires ; peu de végétation (≈ 7 % NDVI > 0,3 en septembre).",
+    "note": "≈ 23 × 20 km au nord de la ville (le centre urbain et la plaine du Saïss, cultivée, sont exclus) ; 7 granules EMIT exploitables de 2023 à 2025"
+  },
+  "azrou": {
+    "name": "Azrou — causse moyen-atlasique",
+    "basin": "Prérif et Moyen Atlas (hors phosphate)",
+    "bbox": [-5.33, 33.35, -5.11, 33.53],
+    "status": "provisional",
+    "date": "2023-08-04",
+    "geology": "Calcaires et dolomies du Lias, coulées basaltiques quaternaires ; forêt de cèdres (≈ 31 % NDVI > 0,3, exclue par le masque de végétation).",
+    "note": "≈ 20 × 20 km autour de la ville ; 6 granules EMIT exploitables de 2023 à 2026"
   }
 }

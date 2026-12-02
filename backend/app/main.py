@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -9,11 +12,20 @@ from app.api.data import scenes
 from app.api.processing import coregistration, segmentation, spectrum
 from app.api.processing import jobs as processing_jobs
 from app.core.config import get_settings
+from app.services.sites import load_sites
 from app.worker.celery_app import celery_app
 
 settings = get_settings()
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    load_sites()   # a malformed site catalogue (WEBSIG_SITES_FILE) fails at startup
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title=settings.app_name,
     version=settings.version,
     description=(

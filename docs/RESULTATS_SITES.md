@@ -58,6 +58,30 @@ Le contraste carbonates / argiles diffère nettement entre les deux bassins. L'i
   sur ce site aride (réponse factuelle à la question B3).
 - Durée : 12–17 s par segmentation (≈ 300 000 pixels × 248 bandes à 10 m).
 
-## 5. Ce qui reste à établir avec l'OCP
+## 5. Nouveaux sites (2026-12-02, emprises provisoires)
+Demande de l'encadrant (réunion du 01/12) : rendre l'outil utilisable au-delà de Khouribga et de
+Benguerir. Chaque emprise a été placée sur une image Sentinel-2 sans nuages (graticule à 0,05°),
+puis l'archive EMIT (08/2022 → 12/2026) a été interrogée. « Exploitable » = couverture ≥ 80 % et
+nuages ≤ 20 %. Végétation : part des pixels NDVI > 0,3 sur l'image Sentinel-2 de l'été 2024.
+
+| Site | Emprise [O, S, E, N] | Granules EMIT | Exploitables | Végétation | Contexte |
+|---|---|---|---|---|---|
+| Youssoufia | −8,58 32,14 −8,32 32,31 | 11 | 3 (2023-06-16, 07-27, 08-16) | 1,2 % | Gantour ouest, bande d'exploitation à l'est et au sud de la ville |
+| Fès — Prérif | −5,10 34,07 −4,85 34,25 | 14 | 7 (2023 → 2025) | 6,8 % | Collines marneuses au nord de la ville ; ville et Saïss exclus |
+| Azrou | −5,33 33,35 −5,11 33,53 | 15 | 6 (2023 → 2026) | 31,3 % | Causse : calcaires, dolomies, basaltes ; forêt de cèdres |
+| *Benguerir (référence)* | −7,92 32,17 −7,76 32,33 | 13 | 2 | 0,2 % | Mine à ciel ouvert |
+
+- **Choix des emprises.** Une première boîte de 20 km centrée sur Fès tombait sur la ville et sur
+  la plaine cultivée du Saïss : elle a été déplacée au nord, sur le Prérif nu. Celle de Youssoufia
+  a été recentrée sur les exploitations, visibles à l'est de la ville et non sur la ville.
+- **Ce que ces sites apportent.** Youssoufia teste le même faciès phosphaté sur un autre secteur
+  du bassin des Gantour. Fès et Azrou sortent du phosphate (marnes, calcaires, dolomies, basaltes) :
+  ils testent la généralité de l'outil, et Azrou la robustesse du masque de végétation.
+- **Statut.** Les trois emprises restent **provisoires** tant que l'encadrant ou la cliente ne les a
+  pas confirmées. Un fichier `WEBSIG_SITES_FILE` permet de les corriger sans changer le code.
+- **Reproduire.** Recherche dans l'onglet Données avec le site choisi ; les chiffres ci-dessus
+  viennent de `search_emit` (CMR) et d'une lecture Sentinel-2 à 30 m.
+
+## 6. Ce qui reste à établir avec l'OCP
 La précision thématique (OA, précision utilisateur et producteur) exige des points de vérité terrain :
 voir `QUESTIONS_ENCADRANT.md`. L'outil de calibration (`scripts/calibrate_m4.py`) est prêt.

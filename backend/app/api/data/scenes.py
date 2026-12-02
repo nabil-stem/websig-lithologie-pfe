@@ -16,6 +16,7 @@ from app.schemas.acquisition import AcquireRequest, SearchRequest
 from app.schemas.jobs import JobAccepted
 from app.schemas.scene import SceneProduct
 from app.services import catalog, jobs, tiles
+from app.services.sites import load_sites
 from app.worker.tasks.m1_tasks import acquire_task
 from geocore.io.scene import PREVIEW_NAME
 
@@ -27,7 +28,7 @@ _SCENE_ID = re.compile(r"^[A-Za-z0-9_.\-]+$")
 @router.get("/sites")
 def sites():
     """Sites d'étude préconfigurés (bassins d'Ouled Abdoun et de Gantour)."""
-    return [{"id": k, **v} for k, v in catalog.load_sites().items()]
+    return [{"id": k, **v} for k, v in load_sites().items()]
 
 
 @router.get("/credentials/status")

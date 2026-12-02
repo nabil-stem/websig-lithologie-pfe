@@ -261,3 +261,14 @@ def test_multi_date_acquisition_builds_a_traceable_composite(client, monkeypatch
     bad = client.post("/api/data/acquire", json={"label": "x2", "bbox": BBOX,
                                                  "s2_ids": [S2_ITEM.id], "s2_composite": "max"})
     assert bad.status_code == 422
+
+
+def test_acquire_accepts_every_item_a_full_composite_window_can_hold(client, monkeypatch):
+    """16 dates × 2 tiles × 2 datastrips (…_0_L2A and …_1_L2A) = 64 ids must not be refused."""
+    from app.schemas.acquisition import AcquireRequest
+
+    ids = [f"S2A_29S{t}R_202311{d:02d}_{k}_L2A" for d in range(1, 17) for t in "NP" for k in "01"]
+    ids += [f"S2B_29SQR_202311{d:02d}_0_L2A" for d in range(1, 17)]          # 80 items in all
+    AcquireRequest(label="window-max", bbox=BBOX, s2_ids=ids)
+    with pytest.raises(ValueError):
+        AcquireRequest(label="window-max", bbox=BBOX, s2_ids=ids * 2)

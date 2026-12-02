@@ -44,7 +44,7 @@ def _read_json(path: Path) -> dict | None:
 
 def _site_label(reg: dict | None, bounds: list[float]) -> str:
     try:
-        from app.services.catalog import load_sites
+        from app.services.sites import load_sites
 
         sites = load_sites()
     except Exception:   # noqa: BLE001 — the label is cosmetic

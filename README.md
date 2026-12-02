@@ -17,12 +17,16 @@ d’**Ouled Abdoun (Khouribga)** et de **Gantour (Benguerir)**, au Maroc.
 
 ![Exemple de carte lithologique avec des points de référence et des zones classées](docs/figures/e2e/annotation-resultat.png)
 
-*Exemple obtenu avec des données locales et des points de démonstration. Les images satellites
-et les résultats de calcul ne sont pas inclus dans le dépôt.*
+*Du point de référence à la carte : les graines guident la classification, les zones colorées
+délimitent les types de roches et le tableau résume les surfaces et les exports disponibles.*
+
+Les captures présentent des données locales et des points de démonstration. Les images satellites
+sources et les résultats de calcul ne sont pas inclus dans le dépôt.
 
 ## Sommaire
 
 - [Fonctionnalités](#fonctionnalités)
+- [L’application en images](#lapplication-en-images)
 - [Installation rapide](#installation-rapide)
 - [Première utilisation](#première-utilisation)
 - [Comprendre les résultats](#comprendre-les-résultats)
@@ -51,6 +55,68 @@ Depuis l’interface, on peut :
 Les exports comprennent, selon le traitement, des fichiers **GeoPackage, Shapefile, GeoJSON,
 GeoTIFF, CSV** et des rapports **HTML/PDF**. Les images de travail sont enregistrées en **COG**,
 un format GeoTIFF adapté à la lecture de grandes images.
+
+## L’application en images
+
+Voici les principales étapes sur le site de Khouribga. Cliquer sur une capture pour l’ouvrir
+en grand et lire les graphiques ou les paramètres.
+
+### Choisir une zone sur la carte
+
+Dessiner un polygone autour de la zone à étudier, puis régler la période, la couverture EMIT
+et la limite de nuages. Le contour sert ensuite à découper les images acquises.
+
+[![Zone d’étude polygonale dessinée sur le fond satellite de Khouribga, avec les critères d’acquisition dans le panneau latéral](docs/figures/readme/zone-etude-khouribga.png)](docs/figures/readme/zone-etude-khouribga.png)
+
+*Extrait de la démonstration à 00:59 : une emprise personnalisée suit la zone minière.*
+
+### Vérifier l’alignement des images
+
+Le comparateur permet de confronter EMIT à la référence Sentinel-2, avant ou après correction,
+ou de comparer directement les deux versions d’EMIT. Un séparateur mobile aide à vérifier
+l’alignement des routes et des gradins miniers.
+
+[![Comparateur avec Sentinel-2 à gauche, EMIT avant correction à droite et options de comparaison après recalage](docs/figures/e2e/comparateur-avant-apres.png)](docs/figures/e2e/comparateur-avant-apres.png)
+
+*Le contrôle visuel complète les mesures du rapport de recalage.*
+
+### Relier un point de la carte à son spectre
+
+Cliquer sur un pixel pour comparer sa signature EMIT aux mesures Sentinel-2. Les repères du
+graphique aident à lire les absorptions des argiles et des carbonates ; la carte affiche aussi
+la classe, la surface et la similarité spectrale de la zone sélectionnée.
+
+[![Inspecteur spectral avec courbes EMIT et Sentinel-2, repères d’absorption et informations sur une zone classée](docs/figures/e2e/inspecteur-spectral.png)](docs/figures/e2e/inspecteur-spectral.png)
+
+*La courbe de référence du phosphate affichée en pointillés est schématique : elle aide à la
+lecture et ne constitue pas une mesure de terrain.*
+
+### Explorer les proportions de matériaux
+
+Le démélange extrait des signatures de matériaux et estime leurs proportions dans chaque
+pixel. Une composition rouge, vert et bleu permet de comparer trois de ces signatures sur
+la carte, tandis que leurs spectres restent visibles dans le panneau latéral.
+
+[![Démélange spectral à Khouribga avec les spectres de huit matériaux et une carte colorée des proportions de trois matériaux](docs/figures/readme/demelange-khouribga.png)](docs/figures/readme/demelange-khouribga.png)
+
+*Extrait de la démonstration à 05:16 : les couleurs représentent des proportions de signatures,
+pas une carte de minéraux confirmés. Les contours de classification restent superposés.*
+
+<details>
+<summary>Voir aussi la validation de terrain et les exports</summary>
+
+L’application prépare des points de contrôle répartis par classe, exporte une fiche CSV et
+des points GPS, puis calcule les indicateurs de précision après import de la fiche remplie.
+
+[![Plan de validation avec points de contrôle sur la carte, exports CSV et GPX et tableau de précision par classe](docs/figures/e2e/validation-terrain.png)](docs/figures/e2e/validation-terrain.png)
+
+*Les scores affichés proviennent d’une fiche de démonstration ; ils ne constituent pas une
+mesure de précision fondée sur des observations de terrain indépendantes.*
+
+Un [aperçu du rapport géologique](docs/figures/e2e/rapport-geologue-html.png) présente les
+cartes, les spectres, les surfaces par classe et les résultats de validation réunis dans un document.
+
+</details>
 
 ## Installation rapide
 

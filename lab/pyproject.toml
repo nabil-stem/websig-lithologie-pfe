@@ -1,0 +1,26 @@
+[project]
+name = "websig-lab"
+version = "0.1.0"
+description = "Expériences hors application (C2 fusion, C3 démélange, C4 classification) sur jeux publics"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "websig-lithologie-backend",
+  "numpy",
+  "scipy",
+  "pandas",
+  "h5py",
+  "matplotlib",
+  "scikit-learn>=1.5",
+  "xgboost>=2",
+  "pytest>=8",
+]
+
+[project.optional-dependencies]
+# Apprentissage profond (P3) : CPU suffit pour Indian Pines / Pavia.
+dl = ["torch>=2.4"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+websig-lithologie-backend = { path = "../backend", editable = true }

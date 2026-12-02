@@ -1,0 +1,187 @@
+{
+ "site": "youssoufia",
+ "steps": {
+  "search": 1.9,
+  "acquisition": 136.4,
+  "coregistration": 79.8
+ },
+ "pair": {
+  "emit_id": "EMIT_L3_RFL_002_20230816T145151",
+  "s2_ids": [
+   "S2A_29SNR_20230812_0_L2A",
+   "S2B_29SNR_20230814_0_L2A",
+   "S2B_29SNR_20230817_0_L2A",
+   "S2A_29SNR_20230819_0_L2A"
+  ],
+  "s2_dates": [
+   "2023-08-12",
+   "2023-08-14",
+   "2023-08-17",
+   "2023-08-19"
+  ],
+  "window_days": 5.0,
+  "gap_hours": 20.677461944421133,
+  "emit_cloud": 0.0,
+  "emit_coverage_pct": 100.0,
+  "s2_cloud_max": 13.566461,
+  "coverage_pct": 100.0,
+  "eligible": true
+ },
+ "scenes": [
+  "s2comp_20230817T113229_youssoufia",
+  "emit_20230816T145151_youssoufia"
+ ],
+ "coregistration_job": "33df4f471ca84368abc3740a2dd1454b",
+ "report": {
+  "job_id": "33df4f471ca84368abc3740a2dd1454b",
+  "generated_at": "2026-12-02T00:34:24+00:00",
+  "inputs": {
+   "hsi": {
+    "scene_id": "emit_20230816T145151_youssoufia",
+    "sensor": "EMIT",
+    "acquired_at": "2023-08-16T14:51:51+00:00"
+   },
+   "msi": {
+    "scene_id": "s2comp_20230817T113229_youssoufia",
+    "sensor": "SENTINEL2",
+    "acquired_at": "2023-08-17T11:32:29.863000+00:00"
+   },
+   "time_gap_hours": 20.677,
+   "synthetic_band": {
+    "name": "B08",
+    "hsi_bands_used": 14
+   },
+   "clear_fraction": 0.9625
+  },
+  "params": {
+   "band": "B08",
+   "resolution_m": 60.0,
+   "fc": 0.15,
+   "window_px": 128,
+   "stride_px": null,
+   "upsample": 100,
+   "min_valid": 0.95,
+   "r_min": 0.5,
+   "mad_k": 3.0,
+   "min_affine_gain": 0.2,
+   "max_cloud_probability": 0.5,
+   "export_cog": true,
+   "sharpening": "hybrid",
+   "hsi_bin": 2
+  },
+  "method": {
+   "algorithm": "Hann-windowed Gaussian-weighted phase correlation",
+   "fc_cycles_per_px": 0.15,
+   "window_px": 128,
+   "stride_px": 64,
+   "upsample": 100,
+   "min_valid": 0.95,
+   "r_min": 0.5,
+   "mad_k": 3.0
+  },
+  "convention": "shift d means moving(p + d) == reference(p); dy>0 = south, dx>0 = east (pixels)",
+  "grid": {
+   "rows": 317,
+   "cols": 411,
+   "resolution_m": 60.0
+  },
+  "windows": {
+   "total": 15,
+   "measured": 13,
+   "reliable": 12,
+   "rejected": 1
+  },
+  "model": {
+   "kind": "translation",
+   "coef_dy": [
+    -0.18916666666666665
+   ],
+   "coef_dx": [
+    0.5833333333333336
+   ],
+   "selection": {
+    "translation_residual_px": 0.26888013645075715,
+    "affine_residual_px": 0.22026292018601476,
+    "affine_gain_pct": 18.081371464063565,
+    "chosen": "translation",
+    "reason": "Affine residual gain below 20%; translation retained"
+   }
+  },
+  "shift_at_center": {
+   "dy_px": -0.18916666666666665,
+   "dx_px": 0.5833333333333336,
+   "north_m": 11.35,
+   "east_m": 35.000000000000014,
+   "std_error_m": 4.86422468829122
+  },
+  "rmse": {
+   "before_px": 0.6695956491296321,
+   "after_px": 0.27147743920996453,
+   "before_m": 40.17573894777792,
+   "after_m": 16.288646352597873,
+   "windows_compared": 12
+  },
+  "holdout": {
+   "fit_windows": 6,
+   "holdout_windows": 6,
+   "holdout_residual_px": 0.2527570199047122,
+   "holdout_residual_m": 15.165421194282732,
+   "residual_px_by_model": {
+    "translation": 0.2527570199047122,
+    "affine": 0.20928045242503335
+   }
+  },
+  "correlation_mean": {
+   "before": 0.9045132459951012,
+   "after": 0.9324064240641893
+  },
+  "limitations": [
+   "RMSE = dispersion of per-window phase-correlation shifts, not check-point accuracy",
+   "Overlapping windows are spatially dependent; holdout is not independent ground truth",
+   "Upsampling HSI does not create spatial detail at the finer grid resolution"
+  ],
+  "fusion": {
+   "file": "fused_cube.tif",
+   "bands_file": "fused_cube_bands.json",
+   "band_count": 135,
+   "msi_band_count": 10,
+   "hsi_band_count": 125,
+   "width": 2461,
+   "height": 1898,
+   "crs": "EPSG:32629",
+   "size_bytes": 765096932,
+   "hsi_bin": 2,
+   "sharpening": {
+    "method": "hybrid",
+    "vnir_bands": 62,
+    "swir_bands": 63,
+    "unsharpened_bands": 0,
+    "fit_pixels": 143547,
+    "vnir_fit_rmse": 0.01825,
+    "swir_regions": {
+     "B11": [
+      1300.0,
+      1900.0
+     ],
+     "B12": [
+      1900.0,
+      2600.0
+     ]
+    },
+    "factor_limits": [
+     0.25,
+     4.0
+    ],
+    "backend": "cpu (CPU)"
+   },
+   "backend": "cpu"
+  },
+  "absolute_accuracy": {
+   "reference": "Sentinel-2 (géolocalisation GRI ≈ 7 m CE95, exigence < 12,5 m)",
+   "s2_geolocation_ce95_m": 7.0,
+   "holdout_residual_m": 15.17,
+   "indicative_m": 16.7,
+   "note": "Indicatif (combinaison quadratique) — à confirmer par points de contrôle GPS."
+  }
+ }
+}

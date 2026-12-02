@@ -41,3 +41,8 @@ debug.log
 
 # Local meeting deliverables (video, exports)
 livrables_reunion/
+
+# Lab (expériences hors application) : données publiques et environnement locaux
+lab/data/
+lab/.venv/
+lab/**/__pycache__/

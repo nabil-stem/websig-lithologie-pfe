@@ -1,0 +1,154 @@
+{
+ "scene": "emit_20230816T145151_youssoufia",
+ "seconds": {
+  "hsi_direct": 13.4,
+  "unmixing": 5.4,
+  "segmentation": 3.2
+ },
+ "hsi_direct": {
+  "report": "report.json",
+  "cog": "fused_cube.tif",
+  "mode": "hsi_direct",
+  "resolution_m": 52.0,
+  "bands": 125
+ },
+ "unmixing": {
+  "n_endmembers": 8,
+  "hysime_estimate": 11,
+  "rmse": {
+   "median": 0.00586,
+   "p95": 0.01854
+  },
+  "processing": {
+   "width": 510,
+   "height": 408,
+   "overview_factor": 1,
+   "resolution_m": 52.0,
+   "crs": "EPSG:32629"
+  }
+ },
+ "endmembers": [
+  {
+   "label": "EM1",
+   "title": "EM1 — sans absorption SWIR nette (Cummingtonite ?)",
+   "mean_abundance": 0.6256,
+   "absorption": {
+    "position_nm": 2193.2,
+    "depth": 0.0462,
+    "family": "Al-OH",
+    "family_hint": "argiles et micas (kaolinite, smectite, illite, muscovite)"
+   },
+   "confidence": "faible"
+  },
+  {
+   "label": "EM2",
+   "title": "EM2 — CO₃ / Mg-OH (Zoisite ?)",
+   "mean_abundance": 0.1402,
+   "absorption": {
+    "position_nm": 2311.6,
+    "depth": 0.0477,
+    "family": "CO₃ / Mg-OH",
+    "family_hint": "carbonates (dolomite ≈ 2320, calcite ≈ 2340 nm), talc, chlorite"
+   },
+   "confidence": "faible"
+  },
+  {
+   "label": "EM3",
+   "title": "EM3 — Al-OH (Lepidolite ?)",
+   "mean_abundance": 0.0752,
+   "absorption": {
+    "position_nm": 2208.0,
+    "depth": 0.1252,
+    "family": "Al-OH",
+    "family_hint": "argiles et micas (kaolinite, smectite, illite, muscovite)"
+   },
+   "confidence": "moyenne"
+  },
+  {
+   "label": "EM4",
+   "title": "EM4 — CO₃ / Mg-OH (Siderite ?)",
+   "mean_abundance": 0.0541,
+   "absorption": {
+    "position_nm": 2326.4,
+    "depth": 0.1251,
+    "family": "CO₃ / Mg-OH",
+    "family_hint": "carbonates (dolomite ≈ 2320, calcite ≈ 2340 nm), talc, chlorite"
+   },
+   "confidence": "forte"
+  },
+  {
+   "label": "EM5",
+   "title": "EM5 — sans absorption SWIR nette (Monazite ?)",
+   "mean_abundance": 0.0525,
+   "absorption": {
+    "position_nm": 2341.2,
+    "depth": 0.071,
+    "family": "CO₃ / Mg-OH",
+    "family_hint": "carbonates (dolomite ≈ 2320, calcite ≈ 2340 nm), talc, chlorite"
+   },
+   "confidence": "faible"
+  },
+  {
+   "label": "EM6",
+   "title": "EM6 — sans absorption SWIR nette (Cummingtonite ?)",
+   "mean_abundance": 0.0245,
+   "absorption": {
+    "position_nm": 2208.0,
+    "depth": 0.048,
+    "family": "Al-OH",
+    "family_hint": "argiles et micas (kaolinite, smectite, illite, muscovite)"
+   },
+   "confidence": "faible"
+  },
+  {
+   "label": "EM7",
+   "title": "EM7 — CO₃ / Mg-OH (Cummingtonite ?)",
+   "mean_abundance": 0.0156,
+   "absorption": {
+    "position_nm": 2341.2,
+    "depth": 0.0949,
+    "family": "CO₃ / Mg-OH",
+    "family_hint": "carbonates (dolomite ≈ 2320, calcite ≈ 2340 nm), talc, chlorite"
+   },
+   "confidence": "moyenne"
+  },
+  {
+   "label": "EM8",
+   "title": "EM8 — Al-OH (Spodumene ?)",
+   "mean_abundance": 0.0123,
+   "absorption": {
+    "position_nm": 2208.0,
+    "depth": 0.1071,
+    "family": "Al-OH",
+    "family_hint": "argiles et micas (kaolinite, smectite, illite, muscovite)"
+   },
+   "confidence": "moyenne"
+  }
+ ],
+ "segmentation": {
+  "classes": [
+   {
+    "name": "Al-OH",
+    "seeds_used": 6,
+    "final_px": 239,
+    "final_area_ha": 64.63
+   },
+   {
+    "name": "CO₃ / Mg-OH",
+    "seeds_used": 6,
+    "final_px": 112,
+    "final_area_ha": 30.28
+   }
+  ],
+  "warnings": [],
+  "excluded": {
+   "ndvi_px": 1088,
+   "nodata_px": 1304,
+   "ndvi_fraction_by_threshold": {
+    "0.2": 0.0371,
+    "0.3": 0.0102,
+    "0.4": 0.0029
+   }
+  }
+ }
+}

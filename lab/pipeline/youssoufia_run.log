@@ -1,0 +1,28 @@
+C:\Users\NABIL\OneDrive\Documents\projects\Projet Info CI1A EMINES\projet final\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+[search] 1.9 s
+{
+ "emit_id": "EMIT_L3_RFL_002_20230816T145151",
+ "s2_ids": [
+  "S2A_29SNR_20230812_0_L2A",
+  "S2B_29SNR_20230814_0_L2A",
+  "S2B_29SNR_20230817_0_L2A",
+  "S2A_29SNR_20230819_0_L2A"
+ ],
+ "s2_dates": [
+  "2023-08-12",
+  "2023-08-14",
+  "2023-08-17",
+  "2023-08-19"
+ ],
+ "window_days": 5.0,
+ "gap_hours": 20.677461944421133,
+ "emit_cloud": 0.0,
+ "emit_coverage_pct": 100.0,
+ "s2_cloud_max": 13.566461,
+ "coverage_pct": 100.0,
+ "eligible": true
+}
+[acquisition] 136.4 s
+[coregistration] 79.8 s
+done ../lab/pipeline/youssoufia_run.json

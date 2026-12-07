@@ -19,7 +19,7 @@ test("EMIT seul puis démélange : cube hyperspectral, spectres purs, cartes d'a
   await expect(page.getByText(/Cube actif pour l'annotation/)).toBeVisible();
 
   await page.keyboard.press("Alt+Digit4");
-  await expect(page.getByRole("heading", { name: "Démélange spectral (M5)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Démélange spectral/ })).toBeVisible();
   await page.getByRole("combobox", { name: /Domaine spectral/ }).selectOption("swir");
   await page.keyboard.press("Control+Enter");
   const table = page.locator(".m5-table");

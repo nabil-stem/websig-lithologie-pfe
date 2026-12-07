@@ -2,8 +2,14 @@ import type { CredentialsStatus } from "../../api/client";
 
 /** 4. Earthdata credentials live on the server only: no password field, ever. */
 export function CredentialsBanner({ status, error }: { status: CredentialsStatus | null; error: string | null }) {
+  if (error && !__DEV_INFO__) return <p className="muted small" role="status">Disponibilité du téléchargement EMIT inconnue.</p>;
   if (error) return <p className="muted small" role="status">État des identifiants Earthdata inconnu : {error}</p>;
   if (!status) return null;
+  if (!__DEV_INFO__) {
+    return status.earthdata === "missing" ? (
+      <p className="data-warning" role="note">Téléchargement EMIT indisponible. La recherche EMIT et l’acquisition Sentinel-2 restent disponibles.</p>
+    ) : null;
+  }
   if (status.earthdata === "missing") {
     return (
       <div className="data-warning" role="note" aria-label="Identifiants NASA Earthdata">

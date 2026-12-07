@@ -9,12 +9,12 @@ import {
   type SceneSummary,
 } from "../../api/client";
 
-/** "fusion": EMIT recalé sur Sentinel-2 puis affiné à 10 m ; "hsi": EMIT seul, sans Sentinel-2. */
-type Mode = "fusion" | "hsi";
 import { JobProgress } from "./JobProgress";
 import { RegistrationReportView } from "./RegistrationReportView";
 import { useJob } from "./useJob";
 import { isPrimary, useKeydown } from "../../shortcuts";
+
+type Mode = "fusion" | "hsi";
 
 const DEFAULTS: CoregistrationParams = {
   band: "B08", fc: 0.15, window_px: 128, export_cog: true, sharpening: "hybrid", hsi_bin: 2,
@@ -26,40 +26,52 @@ function notify(title: string, body: string) {
   }
 }
 
-export function CoregistrationPanel({ onCubeReady, initialHsi, initialMsi }: {
+export function CoregistrationPanel({ active, onCubeReady, preselect }: {
+  active: boolean;
   onCubeReady?: (jobId: string) => void;
   /** Scene ids preselected from the Données tab (« Utiliser pour le recalage »). */
-  initialHsi?: string;
-  initialMsi?: string;
+  preselect: { hsi: string; msi: string } | null;
 }) {
   const [scenes, setScenes] = useState<SceneSummary[]>([]);
-  const [hsiId, setHsiId] = useState(initialHsi ?? "");
-  const [msiId, setMsiId] = useState(initialMsi ?? "");
-  useEffect(() => { if (initialHsi) setHsiId(initialHsi); }, [initialHsi]);
-  useEffect(() => { if (initialMsi) setMsiId(initialMsi); }, [initialMsi]);
+  const [hsiId, setHsiId] = useState("");
+  const [msiId, setMsiId] = useState("");
   const [params, setParams] = useState<CoregistrationParams>(DEFAULTS);
   const [mode, setMode] = useState<Mode>("fusion");
   const [hsiReport, setHsiReport] = useState<HsiDirectReport | null>(null);
   const [jobId, setJobId] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [report, setReport] = useState<RegistrationReport | null>(null);
   const [files, setFiles] = useState<JobFile[]>([]);
   const [toast, setToast] = useState<string | null>(null);
-  const { status, error } = useJob(jobId);
+  const { status, error, missing } = useJob(jobId);
 
   useEffect(() => {
+    if (!preselect) return;
+    setHsiId(preselect.hsi);
+    setMsiId(preselect.msi);
+    setMode("fusion");
+  }, [preselect]);
+
+  useEffect(() => {
+    if (!active) return;
+    let current = true;
     api
       .scenes()
       .then((list) => {
+        if (!current) return;
         setScenes(list);
-        setHsiId((v) => v || list.find((s) => s.kind === "hsi")?.scene_id || "");
-        setMsiId((v) => v || list.find((s) => s.kind === "msi")?.scene_id || "");
+        const selectScene = (selected: string, kind: SceneSummary["kind"]) =>
+          list.some((s) => s.scene_id === selected) ? selected : list.find((s) => s.kind === kind)?.scene_id ?? "";
+        setHsiId((currentId) => selectScene(currentId, "hsi"));
+        setMsiId((currentId) => selectScene(currentId, "msi"));
       })
-      .catch((e: Error) => setSubmitError(e.message));
-  }, []);
+      .catch((e: Error) => current && setSubmitError(e.message));
+    return () => { current = false; };
+  }, [active]);
 
   useEffect(() => {
-    if (!jobId || !status) return;
+    if (!jobId || status?.job_id !== jobId) return;
     if (status.state === "succeeded" && status.kind === "hsi_direct") {
       Promise.all([m5Api.hsiDirectReport(jobId), api.jobFiles(jobId)])
         .then(([r, f]) => {
@@ -93,9 +105,10 @@ export function CoregistrationPanel({ onCubeReady, initialHsi, initialMsi }: {
     if (!isPrimary(e) || e.key !== "Enter" || !ready || running) return;
     void start();
     return true;
-  });
+  }, active);
 
   const start = async () => {
+    setSubmitting(true);
     setSubmitError(null);
     setReport(null);
     setHsiReport(null);
@@ -111,12 +124,14 @@ export function CoregistrationPanel({ onCubeReady, initialHsi, initialMsi }: {
       setJobId(accepted.job_id);
     } catch (e) {
       setSubmitError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const hsi = scenes.filter((s) => s.kind === "hsi");
   const msi = scenes.filter((s) => s.kind === "msi");
-  const running = status?.state === "queued" || status?.state === "running";
+  const running = submitting || (!!jobId && !missing && (!status || status.state === "queued" || status.state === "running"));
   const ready = mode === "hsi" ? !!hsiId : !!hsiId && !!msiId;
 
   return (
@@ -134,13 +149,13 @@ export function CoregistrationPanel({ onCubeReady, initialHsi, initialMsi }: {
           EMIT seul (hyperspectral direct, 60 m)
         </label>
       </div>
-      <p className="muted small">
+      {__DEV_INFO__ && <p className="muted small">
         {mode === "hsi"
           ? "Le géologue travaille directement sur l'image hyperspectrale : ni Sentinel-2, ni recalage, ni fusion. "
             + "Le cube EMIT est projeté en UTM à sa résolution native et sert à l'annotation (M4) et au démélange (M5)."
           : "Corrélation de phase pondérée (Hann + passe-bas gaussien) sur fenêtres glissantes, modèle "
-            + "parcimonieux, fusion en une seule interpolation et export COG."}
-      </p>
+            + "parcimonieux et export du cube fusionné en COG."}
+      </p>}
 
       <label className="field">
         Image hyperspectrale
@@ -211,7 +226,11 @@ export function CoregistrationPanel({ onCubeReady, initialHsi, initialMsi }: {
               onChange={(e) => setParams({ ...params, sharpening: e.target.value as CoregistrationParams["sharpening"] })}>
               <option value="hybrid">Hybride : détail Sentinel-2, creux SWIR conservés</option>
               <option value="bilinear">Bilinéaire : interpolation seule</option>
+              <option value="mhfu">MHFU-former (apprentissage profond)</option>
             </select>
+            {params.export_cog && params.sharpening === "mhfu" && (
+              <span className="muted small">Requiert les bandes natives EMIT et les dix bandes Sentinel-2.</span>
+            )}
           </label>
           <label className="field">
             Bandes EMIT

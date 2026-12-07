@@ -172,30 +172,34 @@ def block_factors(fit: HybridFit, ms_hr, ms_up, xp: ModuleType = np) -> BlockFac
 # ± 20 nm band-depth search keeps 2–3 bands. Bands are never averaged across an atmospheric gap.
 
 @dataclass
-class BinnedBands:
-    data: np.ndarray            # (G, rows, cols) float32
+class SpectralBins:
     wavelengths_nm: np.ndarray
     fwhm_nm: np.ndarray | None
     names: list[str]
     groups: list[list[int]]     # original band indexes (0-based) of each output band
 
 
-def bin_spectral(
-    cube: np.ndarray, wavelengths_nm: np.ndarray, good: np.ndarray,
+@dataclass
+class BinnedBands(SpectralBins):
+    data: np.ndarray            # (G, rows, cols) float32
+
+
+def spectral_bins(
+    wavelengths_nm: np.ndarray, good: np.ndarray,
     fwhm_nm: np.ndarray | None = None, factor: int = 2,
-) -> BinnedBands:
-    """Average `factor` consecutive *good* bands; groups never span a bad band (gap)."""
+    *, max_gap_nm: float | None = None,
+) -> SpectralBins:
+    """Plan bins of consecutive good bands without accessing the reflectance data."""
     if factor < 1:
         raise ValueError("factor must be a positive integer")
-    cube = np.asarray(cube)
     wl = np.asarray(wavelengths_nm, dtype=float)
-    good = np.asarray(good, dtype=bool)
-    if cube.ndim != 3 or wl.shape != (cube.shape[0],) or good.shape != wl.shape:
-        raise ValueError("cube must be (bands, rows, cols) with one wavelength and flag per band")
     groups: list[list[int]] = []
     current: list[int] = []
     for i in np.flatnonzero(good):
-        if current and (i != current[-1] + 1 or len(current) == factor):
+        if current and (
+            i != current[-1] + 1 or len(current) == factor
+            or (max_gap_nm is not None and abs(wl[i] - wl[current[-1]]) > max_gap_nm)
+        ):
             groups.append(current)
             current = []
         current.append(int(i))
@@ -203,11 +207,6 @@ def bin_spectral(
         groups.append(current)
     if not groups:
         raise ValueError("no good HSI band to bin")
-    data = np.empty((len(groups), *cube.shape[1:]), dtype="float32")
-    for g, members in enumerate(groups):
-        with warnings.catch_warnings():   # all-NaN pixels stay NaN (nodata)
-            warnings.simplefilter("ignore", RuntimeWarning)
-            data[g] = np.nanmean(cube[members].astype("float32"), axis=0)
     fw = None
     if fwhm_nm is not None:
         f = np.asarray(fwhm_nm, dtype=float)
@@ -215,7 +214,26 @@ def bin_spectral(
         fw = np.array([np.ptp(wl[m]) + np.nanmean(f[m]) for m in groups])
     names = [f"HSI_b{m[0] + 1:03d}" if len(m) == 1 else f"HSI_b{m[0] + 1:03d}-{m[-1] + 1:03d}"
              for m in groups]
-    return BinnedBands(data, np.array([wl[m].mean() for m in groups]), fw, names, groups)
+    return SpectralBins(np.array([wl[m].mean() for m in groups]), fw, names, groups)
+
+
+def bin_spectral(
+    cube: np.ndarray, wavelengths_nm: np.ndarray, good: np.ndarray,
+    fwhm_nm: np.ndarray | None = None, factor: int = 2,
+) -> BinnedBands:
+    """Average `factor` consecutive *good* bands; groups never span a bad band (gap)."""
+    cube = np.asarray(cube)
+    wl = np.asarray(wavelengths_nm, dtype=float)
+    good = np.asarray(good, dtype=bool)
+    if cube.ndim != 3 or wl.shape != (cube.shape[0],) or good.shape != wl.shape:
+        raise ValueError("cube must be (bands, rows, cols) with one wavelength and flag per band")
+    bins = spectral_bins(wl, good, fwhm_nm, factor)
+    data = np.empty((len(bins.groups), *cube.shape[1:]), dtype="float32")
+    for g, members in enumerate(bins.groups):
+        with warnings.catch_warnings():   # all-NaN pixels stay NaN (nodata)
+            warnings.simplefilter("ignore", RuntimeWarning)
+            data[g] = np.nanmean(cube[members].astype("float32"), axis=0)
+    return BinnedBands(bins.wavelengths_nm, bins.fwhm_nm, bins.names, bins.groups, data)
 
 
 # ------------------------------------------------------------------------------------------------

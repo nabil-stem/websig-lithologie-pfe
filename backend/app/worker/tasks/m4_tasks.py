@@ -120,7 +120,7 @@ def segmentation_task(self, cube_job_id: str, seeds: list[dict], params: dict) -
         "limitations": [
             "Polygones « compatibles » avec les graines : pas une carte géologique validée.",
             "Résolution native HSI 60 m : les contours à 10 m viennent du rééchantillonnage.",
-            "Seuils (SAM, NDVI, creux SWIR) à calibrer sur des affleurements connus (ADR-001).",
+            "Seuils (SAM, NDVI, creux SWIR) à calibrer sur des affleurements connus.",
             "La francolite n'a pas de bande SWIR diagnostique forte : la validation repose sur la "
             "ressemblance aux graines et le contraste avec carbonates et argiles.",
         ],

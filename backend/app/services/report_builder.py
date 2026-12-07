@@ -268,7 +268,7 @@ def build_report(seg_job_id: str, *, title: str, author: str = "", organisation:
     if stats:
         figs.append(("spectra", "Signatures spectrales des classes",
                      "Bandes grisées : absorption atmosphérique (vapeur d'eau), sans données. "
-                     "Tirets : creux diagnostiques (ADR-001) ; pointillés : indice faible.",
+                     "Tirets : creux diagnostiques ; pointillés : indice faible.",
                      F.spectra_figure(wl, stats, colors)))
     keys = [k for k in ("fe3_900", "cfa_2150", "aloh_2205", "sioh_2250", "co3_2330")
             if any(k in d for d in depths.values())]

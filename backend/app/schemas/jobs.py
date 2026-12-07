@@ -8,13 +8,25 @@ from pydantic import BaseModel, Field
 JobState = Literal["queued", "running", "succeeded", "failed", "cancelled"]
 
 
+class AcquisitionRetry(Exception):
+    """Serializable Celery retry detail displayed while waiting for the next attempt."""
+
+    def __init__(self, progress: float, message: str):
+        super().__init__(progress, message)
+        self.progress = progress
+        self.message = message
+
+    def __str__(self) -> str:
+        return self.message
+
+
 class JobAccepted(BaseModel):
     job_id: str
     kind: str
     status_url: str
 
 
-class JobStatus(BaseModel):
+class JobSummary(BaseModel):
     job_id: str
     kind: str
     state: JobState
@@ -22,5 +34,13 @@ class JobStatus(BaseModel):
     step: str = ""
     message: str = ""
     created_at: datetime
+    cancel_requested: bool = False
+
+
+class JobCancellation(BaseModel):
+    requested: int
+
+
+class JobStatus(JobSummary):
     result: dict[str, Any] | None = None
     error: str | None = None

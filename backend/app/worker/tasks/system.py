@@ -22,6 +22,7 @@ def demo_task(self, seconds: float = 3.0, steps: int = 10) -> dict:
     for i in range(steps):
         report(i / steps, "calcul", f"Étape {i + 1}/{steps}")
         time.sleep(max(0.0, seconds) / steps)
+    report(1.0, "terminé", "Tâche de démonstration terminée")
     return {"message": "Tâche de démonstration terminée", "steps": steps}
 
 

@@ -14,14 +14,16 @@
 }
 
 * { box-sizing: border-box; }
-html, body, #root { height: 100%; margin: 0; }
+html, body, #root { height: 100%; margin: 0; overflow: hidden; }
 body { background: var(--bg); color: var(--fg); }
 
 .app {
   display: grid;
-  grid-template-columns: minmax(320px, 420px) 1fr;
-  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
+  height: 100dvh;
+  overflow: hidden;
 }
 .topbar {
   grid-column: 1 / -1;
@@ -33,8 +35,8 @@ body { background: var(--bg); color: var(--fg); }
   background: var(--panel);
 }
 .topbar h1 { font-size: 16px; margin: 0; font-weight: 600; }
-.sidebar { overflow-y: auto; border-right: 1px solid var(--border); background: var(--panel); }
-.mapwrap { position: relative; }
+.sidebar { min-height: 0; min-width: 0; overscroll-behavior: contain; overflow-y: auto; border-right: 1px solid var(--border); background: var(--panel); }
+.mapwrap { position: relative; min-height: 0; min-width: 0; overflow: hidden; }
 /* Specificity 0,2,0 on purpose: MapLibre's own `.maplibregl-map { position: relative }` can be injected
    AFTER this sheet (lazy chunks) and would otherwise collapse the map to 0 px (caught by E2E, T-008). */
 .mapwrap .map, .map.maplibregl-map { position: absolute; inset: 0; }
@@ -80,7 +82,9 @@ body { background: var(--bg); color: var(--fg); }
 .chart { width: 100%; min-height: 280px; }
 
 @media (max-width: 760px) {
-  .app { grid-template-columns: 1fr; grid-template-rows: auto 50vh 1fr; }
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); }
+  .topbar { flex-wrap: wrap; gap: 6px; }
+  .topbar h1 span { display: none; }
   .mapwrap { grid-row: 2; }
   .sidebar { grid-row: 3; border-right: 0; }
 }
@@ -336,3 +340,16 @@ kbd {
 .data-tag--warn { border-color: var(--warn); color: var(--warn); }
 .m5-table td { white-space: normal; }
 .m5-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+
+.activity-panel {
+  position: fixed; inset: 3.5rem 1rem auto auto; margin: 0;
+  width: min(28rem, calc(100vw - 2rem)); max-height: calc(100dvh - 5rem);
+  padding: 16px; border: 1px solid var(--border); border-radius: 8px;
+  overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere;
+  background: var(--panel); color: var(--fg); box-shadow: 0 8px 24px #0006;
+}
+.activity-panel h2 { font-size: 16px; }
+.activity-panel h3 { font-size: 14px; }
+.activity-panel h4 { margin-bottom: 6px; }
+.activity-panel time { color: var(--muted); font-size: 12px; font-weight: normal; }
+.topbar__actions { min-width: 0; flex-wrap: wrap; }

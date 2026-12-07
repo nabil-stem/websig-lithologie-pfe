@@ -46,8 +46,8 @@ export function SegmentationForm({ params, onChange, classCount, disabled, runni
           disabled={running || params.sam_auto_coverage !== null}
           aria-valuetext={`${params.sam_threshold_deg} degrés`} onChange={(e) => change("sam_threshold_deg", Number(e.target.value))} />
         <span className="muted small">
-          Mesuré pour EMIT : Khouribga 2–4° (3° ≈ 49 % de la zone), Benguerir 1,5–2° (surfaces plus
-          homogènes : 3° ≈ 80 %). À caler sur des affleurements connus, ou utiliser le seuil automatique.
+          {__DEV_INFO__ ? <>Mesuré pour EMIT : Khouribga 2–4° (3° ≈ 49 % de la zone), Benguerir 1,5–2° (surfaces plus
+          homogènes : 3° ≈ 80 %). À caler sur des affleurements connus, ou utiliser le seuil automatique.</> : "Calibrez le seuil sur des affleurements connus ou utilisez le seuil automatique."}
         </span>
       </label>
       <label className="field check">
@@ -60,10 +60,10 @@ export function SegmentationForm({ params, onChange, classCount, disabled, runni
           <input type="range" min={0.2} max={0.8} step={0.05} value={params.sam_auto_coverage} disabled={running}
             onChange={(e) => change("sam_auto_coverage", Number(e.target.value))} />
           <span className="muted small">
-            Un seuil fixe ne se transpose pas d'un bassin à l'autre (3° : 49 % de la zone à Khouribga,
+            {__DEV_INFO__ ? <>Un seuil fixe ne se transpose pas d'un bassin à l'autre (3° : 49 % de la zone à Khouribga,
             80 % à Benguerir). Le seuil est déduit des données (50 % → 1,2° à Benguerir, 1,4° à Khouribga) ;
             la surface finale est plus faible car la connexité, la validation SWIR et la surface minimale
-            s'appliquent ensuite. La valeur retenue figure dans le rapport.
+            s'appliquent ensuite. La valeur retenue figure dans le rapport.</> : "Le rapport indique le seuil calculé pour la zone."}
           </span>
         </label>
       )}
@@ -103,7 +103,7 @@ export function SegmentationForm({ params, onChange, classCount, disabled, runni
         </fieldset>
         <fieldset className="annotation-fieldset annotation-stack" disabled={running}>
           <legend>Filtres géologiques</legend>
-          <p className="annotation-warning small">Seuils NDVI et SWIR proposés (ADR-001), à confirmer avec l'encadrant. Une zone compatible phosphate reste à valider sur le terrain.</p>
+          <p className="annotation-warning small">Seuils NDVI et SWIR à calibrer sur le terrain. Une zone compatible phosphate reste à valider sur le terrain.</p>
           <label className="field check"><input type="checkbox" checked={params.ndvi_exclusion}
             onChange={(e) => change("ndvi_exclusion", e.target.checked)} />Exclure la végétation (NDVI)</label>
           {numberField("ndvi_max", "NDVI maximal", -1, 1, 0.01, !params.ndvi_exclusion)}

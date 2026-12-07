@@ -55,8 +55,7 @@ def search(req: SearchRequest):
 def acquire(req: AcquireRequest):
     """Acquisition + préparation en tâche de fond (S2 fenêtré, EMIT téléchargé et vérifié)."""
     if req.emit_id and catalog.earthdata_status() == "missing":
-        raise HTTPException(422, "EMIT nécessite un jeton NASA Earthdata configuré sur le serveur "
-                                 "(WEBSIG_EARTHDATA_TOKEN dans .env, voir docs/EXPLOITATION.md). "
+        raise HTTPException(422, "EMIT nécessite un jeton NASA Earthdata configuré sur le serveur. "
                                  "Sentinel-2 seul reste possible.")
     job_id = jobs.submit(acquire_task, "acquisition", {
         "label": req.label, "bbox": list(req.bbox), "emit_id": req.emit_id, "s2_ids": req.s2_ids,

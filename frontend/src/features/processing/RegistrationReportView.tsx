@@ -1,9 +1,20 @@
-import type { JobFile, RegistrationReport } from "../../api/client";
+import type { JobFile, RegistrationReport, SharpeningInfo } from "../../api/client";
 import { useState } from "react";
 import { BeforeAfterComparator } from "./BeforeAfterComparator";
 
 const m = (v: number) => `${v.toFixed(2)} m`;
 const mb = (b: number) => `${(b / 1e6).toFixed(1)} Mo`;
+
+function sharpeningLabel(info: SharpeningInfo): string {
+  switch (info.method) {
+    case "hybrid":
+      return `Hybride — ${info.vnir_bands ?? 0} bandes VNIR affinées par régression, ${info.swir_bands ?? 0} bandes SWIR par région (creux conservés)`;
+    case "mhfu":
+      return "MHFU-former (apprentissage profond)";
+    case "bilinear":
+      return "Bilinéaire (aucun détail créé)";
+  }
+}
 
 /** Rapport de calage (JSON) rendu lisible pour un géologue, limites comprises. */
 export function RegistrationReportView({ report, files, jobId }: { report: RegistrationReport; files: JobFile[]; jobId: string }) {
@@ -67,11 +78,9 @@ export function RegistrationReportView({ report, files, jobId }: { report: Regis
               <>
                 <dt>Passage à 10 m</dt>
                 <dd>
-                  {report.fusion.sharpening.method === "hybrid"
-                    ? `Hybride — ${report.fusion.sharpening.vnir_bands ?? 0} bandes VNIR affinées par régression, ${report.fusion.sharpening.swir_bands ?? 0} bandes SWIR par région (creux conservés)`
-                    : "Bilinéaire (aucun détail créé)"}
+                  {sharpeningLabel(report.fusion.sharpening)}
                   {report.fusion.hsi_bin && report.fusion.hsi_bin > 1 ? ` · bandes EMIT moyennées par ${report.fusion.hsi_bin}` : ""}
-                  {report.fusion.sharpening.backend ? ` · calcul ${report.fusion.sharpening.backend}` : ""}
+                  {__DEV_INFO__ && report.fusion.sharpening.backend ? ` · calcul ${report.fusion.sharpening.backend}` : ""}
                 </dd>
               </>
             )}

@@ -3,6 +3,7 @@ WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+ARG DEV=false
 RUN npm run build
 
 FROM nginx:1.27-alpine

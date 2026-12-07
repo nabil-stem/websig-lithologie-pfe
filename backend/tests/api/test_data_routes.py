@@ -86,7 +86,7 @@ def test_emit_refused_without_credentials_but_s2_allowed(client, monkeypatch, fa
     monkeypatch.setattr(catalog, "earthdata_status", lambda: "missing")
     r = client.post("/api/data/acquire", json={"label": "benguerir-test", "bbox": BBOX,
                                                "emit_id": EMIT_GRANULE.id, "s2_ids": []})
-    assert r.status_code == 422 and "WEBSIG_EARTHDATA_TOKEN" in r.json()["detail"]
+    assert r.status_code == 422 and "NASA Earthdata" in r.json()["detail"]
     assert client.get("/api/data/credentials/status").json() == {"earthdata": "missing"}
 
 
@@ -142,6 +142,68 @@ def test_prepared_scene_has_overviews_and_light_preview(client, monkeypatch, fak
         assert prev.tags()["source_bands"] == "3,2,1"            # B04, B03, B02
     ok = client.get(f"/api/data/scenes/{scene}/tiles/10/489/412.png", params={"bands": "3,2,1"})
     assert ok.status_code == 200
+
+
+def test_acquisition_retries_dns_and_transfer_without_repeating_completed_steps(
+    client, monkeypatch, fake_network,
+):
+    import requests
+
+    from app.services import catalog, jobs
+    from app.worker.tasks import m1_tasks
+    from geocore.acquisition.download import RetryableDownloadError
+
+    monkeypatch.setattr(catalog, "earthdata_status", lambda: "token")
+    monkeypatch.setattr(m1_tasks, "earthdata_status", lambda: "token")
+    counts = {"s2": 0, "cmr": 0, "download": 0}
+    attempts = []
+    update_state = m1_tasks.acquire_task.update_state
+
+    def track(state, meta):
+        update_state(state=state, meta=meta)
+        if meta["step"] == "acquisition_retry":
+            attempts.append(meta)
+            visible = jobs.status(m1_tasks.acquire_task.request.id)
+            assert visible.state == "running"
+            assert visible.message == meta["message"]
+
+    def sentinel(*args, **kwargs):
+        counts["s2"] += 1
+        return _s2_stack()
+
+    def cmr(*args, **kwargs):
+        counts["cmr"] += 1
+        if counts["cmr"] <= 7:
+            raise requests.ConnectionError("Failed to resolve cmr.earthdata.nasa.gov")
+        return [EMIT_GRANULE]
+
+    def download(url, dest, *, partial_path, progress, **kwargs):
+        counts["download"] += 1
+        if counts["download"] == 1:
+            partial_path.write_bytes(b"01234")
+            progress(0.5, "download", "5 / 10 Mo")
+            raise RetryableDownloadError("ConnectionError")
+        assert partial_path.read_bytes() == b"01234"
+        partial_path.write_bytes(b"0123456789")
+        partial_path.replace(dest)
+        return {"path": str(dest), "bytes": 10}
+
+    monkeypatch.setattr(m1_tasks.acquire_task, "update_state", track)
+    monkeypatch.setattr(m1_tasks, "read_s2_window", sentinel)
+    monkeypatch.setattr(m1_tasks, "search_emit", cmr)
+    monkeypatch.setattr(m1_tasks, "download_file", download)
+    response = client.post("/api/data/acquire", json={
+        "label": "reprise", "bbox": BBOX, "emit_id": EMIT_GRANULE.id, "s2_ids": [S2_ITEM.id],
+    })
+    assert response.status_code == 202
+    status = jobs.status(response.json()["job_id"])
+    assert status.state == "succeeded", status
+    assert len(status.result["scenes"]) == 2
+    assert counts == {"s2": 1, "cmr": 8, "download": 2}
+    assert len(attempts) == 8
+    assert "Résolution DNS impossible" in attempts[0]["message"]
+    assert "dans 60 s" in attempts[-1]["message"]
+    assert "5 / 10 Mo" in attempts[-1]["message"]
 
 
 def test_polygon_roi_clips_strictly_and_is_kept_in_the_manifest(client, monkeypatch, fake_network):

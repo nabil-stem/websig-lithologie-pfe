@@ -212,6 +212,10 @@ La fusion hybride utilisée par défaut ajoute les contours de Sentinel-2 tout e
 profondeurs des creux d’absorption dans l’infrarouge à ondes courtes (*SWIR*), utilisés pour
 étudier les argiles et les carbonates.
 
+Dans **Recalage → Paramètres avancés → Passage de l’EMIT à 10 m**, choisir **MHFU-former
+(apprentissage profond)** pour utiliser le modèle préentraîné, ou **Bilinéaire** pour interpoler
+le cube. [Conditions d’utilisation de MHFU-former](docs/EXPLOITATION.md#fusion-mhfu-former)
+
 Le recalage est évalué sur des fenêtres d’image réservées à la validation, non utilisées pour
 ajuster la correction. Le rapport les désigne par **résidu « hold-out »**. Cette mesure évalue
 l’alignement entre les images ; une précision géographique absolue demande des points de

@@ -79,6 +79,16 @@ def test_rejects_unknown_scene_and_wrong_kind(client, scenes):
     assert r.status_code == 422
 
 
+def test_mhfu_rejects_a_scene_missing_model_bands(client, scenes):
+    hsi, msi = scenes
+    response = client.post("/api/processing/coregistration", json={
+        "hsi_scene_id": hsi, "msi_scene_id": msi, "params": {"sharpening": "mhfu"},
+    })
+    assert response.status_code == 422
+    assert "MHFU-former" in response.json()["detail"]
+    assert "B11" in response.json()["detail"]
+
+
 def test_full_coregistration_recovers_shift_and_exports(client, scenes):
     hsi, msi = scenes
     r = client.post("/api/processing/coregistration",

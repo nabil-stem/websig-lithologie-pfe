@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 DEFAULT_AUTH_HOSTS = (".earthdata.nasa.gov", ".earthdatacloud.nasa.gov")
 TIMEOUT_S = (30.0, 120.0)
 MAX_REDIRECTS = 10
-_RETRYABLE_STATUS = {408, 425, 429, 500, 502, 503, 504}
+RETRYABLE_HTTP_STATUS = {408, 425, 429, 500, 502, 503, 504}
 _CONTENT_RANGE = re.compile(r"bytes\s+(\d+)-(\d+)/(\d+|\*)")
 
 Progress = Callable[[float, str, str], None]
@@ -27,6 +27,10 @@ Progress = Callable[[float, str, str], None]
 
 class DownloadError(Exception):
     """Download failed for good (HTTP error, retries exhausted, size or checksum mismatch)."""
+
+
+class RetryableDownloadError(DownloadError):
+    """The transfer can be retried after a network failure or integrity mismatch."""
 
 
 class _RetryableError(Exception):
@@ -152,6 +156,7 @@ def download_file(
     backoff_s: float = 2.0,
     progress: Progress | None = None,
     auth_hosts: Sequence[str] = DEFAULT_AUTH_HOSTS,
+    partial_path: Path | None = None,
 ) -> dict:
     """Download url to dest through ``dest.part`` with resume, backoff and verification.
 
@@ -159,16 +164,19 @@ def download_file(
     restarts from 0. ``max_retries`` is the number of retries after the first attempt, waiting
     ``backoff_s * 2**k``. A size or checksum mismatch deletes the partial file and raises
     DownloadError (no final file). An already complete and verified dest makes no network call.
+    Supply ``partial_path`` alongside ``dest`` on the same filesystem to isolate concurrent transfers.
     Returns {"path", "bytes", "checksum_verified", "resumed", "attempts"}.
     """
     dest = Path(dest)
-    part = dest.with_suffix(dest.suffix + ".part")
+    part = partial_path if partial_path is not None else dest.with_suffix(dest.suffix + ".part")
     if (checksum is None) != (checksum_algorithm is None):
         raise DownloadError("checksum and checksum_algorithm must be given together")
     algorithm = _hash_name(checksum_algorithm) if checksum_algorithm else None
     if dest.exists():
         ok, _ = _verify(dest, expected_size, checksum, algorithm)
         if ok:
+            if partial_path is not None:
+                part.unlink(missing_ok=True)
             return {"path": str(dest), "bytes": dest.stat().st_size,
                     "checksum_verified": checksum is not None, "resumed": False, "attempts": 0}
         logger.warning("existing %s failed verification, downloading again", dest.name)
@@ -188,7 +196,7 @@ def download_file(
                 break
             except _RetryableError as exc:
                 if attempts > max_retries:
-                    raise DownloadError(
+                    raise RetryableDownloadError(
                         f"Download of {safe} failed after {attempts} attempts: {exc}"
                     ) from None
                 delay = backoff_s * 2 ** (attempts - 1)
@@ -198,7 +206,7 @@ def download_file(
         ok, reason = _verify(part, expected_size, checksum, algorithm)
         if not ok:
             part.unlink(missing_ok=True)
-            raise DownloadError(f"Integrity check failed for {safe}: {reason}")
+            raise RetryableDownloadError(f"Integrity check failed for {safe}: {reason}")
         os.replace(part, dest)
     finally:
         if own_session:
@@ -223,8 +231,11 @@ def _attempt(session, url: str, part: Path, bearer_token: str | None,
     headers = {"Range": f"bytes={offset}-"} if offset else {}
     try:
         response = _request(session, url, headers, bearer_token, auth_hosts)
+    except requests.exceptions.SSLError:
+        raise
     except (requests.ConnectionError, requests.Timeout) as exc:
-        raise _RetryableError(type(exc).__name__) from None
+        reason = "DNS lookup failed" if "Failed to resolve" in str(exc) else type(exc).__name__
+        raise _RetryableError(reason) from None
     with response:
         status = response.status_code
         if status == 416 and offset:
@@ -233,7 +244,7 @@ def _attempt(session, url: str, part: Path, bearer_token: str | None,
                 return False
             part.unlink(missing_ok=True)
             raise _RetryableError("HTTP 416, restarting from 0")
-        if status in _RETRYABLE_STATUS:
+        if status in RETRYABLE_HTTP_STATUS:
             raise _RetryableError(f"HTTP {status}")
         if status not in (200, 206):
             raise DownloadError(f"HTTP {status} for {_safe_url(response.url or url)}")
@@ -251,6 +262,7 @@ def _attempt(session, url: str, part: Path, bearer_token: str | None,
             total = int(length) if length and length.isdigit() else None
             mode, done = "wb", 0
         total = total or expected_size
+        started, initial_bytes = time.monotonic(), done
         try:
             with part.open(mode) as stream:
                 for chunk in response.iter_content(chunk_size=chunk_size):
@@ -260,9 +272,17 @@ def _attempt(session, url: str, part: Path, bearer_token: str | None,
                     done += len(chunk)
                     if progress:
                         fraction = min(done / total, 1.0) if total else 0.0
-                        progress(fraction, "download", _format_progress(done, total))
+                        message = _format_progress(done, total)
+                        elapsed = time.monotonic() - started
+                        if total and done < total and elapsed >= 1:
+                            rate = (done - initial_bytes) / elapsed
+                            seconds = max(1, round((total - done) / rate))
+                            minutes, seconds = divmod(seconds, 60)
+                            message += f" · temps restant estimé {minutes} min {seconds} s"
+                        progress(fraction, "download", message)
         except (requests.ConnectionError, requests.Timeout,
-                requests.exceptions.ChunkedEncodingError) as exc:
+                requests.exceptions.ChunkedEncodingError,
+                requests.exceptions.ContentDecodingError) as exc:
             raise _RetryableError(type(exc).__name__) from None
         if total is not None and done < total:
             raise _RetryableError(f"connection closed at {done}/{total} B")

@@ -180,7 +180,7 @@ def test_cog_metadata_band_order_and_progress(scene, tmp_path):
     assert all(0 <= value <= 1 for value in fractions)
     assert fractions == sorted(fractions)
     assert {entry[1] for entry in notifications} == {"fusion", "cog"}
-    assert notifications[-1][2] == "Bloc 2/2"
+    assert notifications[-1][2] == "Fusion bilinéaire · bloc 2/2"
     assert sorted(path.name for path in tmp_path.iterdir()) == ["fused.tif", "fused_bands.json"]
 
 

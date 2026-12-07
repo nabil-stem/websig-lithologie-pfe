@@ -272,7 +272,7 @@ def build_html(ctx: ReportContext) -> str:
     depth_table = _table(["Classe"] + [f"{FEATURES[k].label_fr} {FEATURES[k].center_nm:.0f} nm"
                                        for k in keys], depth_rows,
                          caption="Médiane ± écart absolu médian (MAD) de la profondeur de bande "
-                                 "(1 − R/Rc, continuum linéaire entre épaulements, ADR-001), "
+                                 "(1 − R/Rc, continuum linéaire entre épaulements), "
                                  "sur les pixels finaux de chaque classe.") if depth_rows else ""
     sections.append("<section id='s6'><h2>6. Signatures spectrales</h2>"
                     + _figure(ctx, "spectra") + _figure(ctx, "band_depths") + depth_table
@@ -300,7 +300,7 @@ def build_html(ctx: ReportContext) -> str:
     # 9. Limites -------------------------------------------------------------------------------
     lim = list(seg["limitations"]) + (
         [f"Recalage : {x}" for x in (reg or {}).get("limitations", [])])
-    lim.append("Seuils provisoires (ADR-003) en attendant la vérité terrain OCP : SAM, NDVI 0,30, "
+    lim.append("Seuils provisoires en attendant la vérité terrain OCP : SAM, NDVI 0,30, "
                "unité minimale 1 ha, critère de réussite OA ≥ 0,85.")
     sections.append("<section id='s9'><h2>9. Limites et statut</h2><ul>"
                     + "".join(f"<li>{esc(x)}</li>" for x in lim) + "</ul></section>")
@@ -401,7 +401,7 @@ def _validation_section(ctx: ReportContext) -> str:
                f"pondérée par les surfaces : <strong>{_pct(val['overall_accuracy_area_weighted'])}"
                f"</strong> (IC 95 % : {_pct_ci(ci)}) ; non pondérée : "
                f"{_pct(val['overall_accuracy'])}. Objectif provisoire "
-               f"{fr(100 * val['target'], 0)} % (ADR-003) : {verdict}.</p>")
+               f"{fr(100 * val['target'], 0)} % : {verdict}.</p>")
     warn = ("<ul>" + "".join(f"<li>{esc(w)}</li>" for w in val["warnings"]) + "</ul>"
             if val.get("warnings") else "")
     return (head + summary + matrix + accuracy + _figure(ctx, "validation") + warn

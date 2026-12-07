@@ -271,6 +271,7 @@ def read_s2_window(
     quality = np.zeros((height, width), dtype=np.uint8) if has_scl else None
     env = {
         "GDAL_HTTP_MAX_RETRY": str(max_retries), "GDAL_HTTP_RETRY_DELAY": "2",
+        "GDAL_HTTP_CONNECTTIMEOUT": "15", "GDAL_HTTP_TIMEOUT": "60",
         "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR", "CPL_VSIL_CURL_ALLOWED_EXTENSIONS": ".tif",
     }
     # HTTP range reads are I/O-bound: fetch every (band, item) window concurrently. GDAL config

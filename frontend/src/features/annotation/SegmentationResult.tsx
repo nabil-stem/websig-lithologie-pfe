@@ -74,7 +74,7 @@ export function SegmentationResult({ report, opacity, onOpacity, onValidationPla
       </details>}
       <details><summary>Limites de l'interprétation</summary>
         <p className="muted small">Le rééchantillonnage HSI à 10 m ne crée pas de détail à 10 m. « Compatible phosphate » ne remplace pas une validation géologique.</p>
-        <ul className="muted small">{report.limitations.map((text, i) => <li key={i}>{readableDetail(text, "Consultez l'encadrant pour valider l'interprétation.")}</li>)}</ul>
+        <ul className="muted small">{report.limitations.map((text, i) => <li key={i}>{readableDetail(__DEV_INFO__ ? text : text.replace(/ \(ADR-\d+\)/g, ""), "Validez l’interprétation sur le terrain.")}</li>)}</ul>
       </details>
       <h3>Téléchargements SIG</h3>
       <ul className="files">{DOWNLOADS.map(([key, label]) => <li key={key}>

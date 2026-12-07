@@ -8,7 +8,7 @@ export interface JobAccepted {
   status_url: string;
 }
 
-export interface JobStatus {
+export interface JobSummary {
   job_id: string;
   kind: string;
   state: JobState;
@@ -16,6 +16,10 @@ export interface JobStatus {
   step: string;
   message: string;
   created_at: string;
+  cancel_requested?: boolean;
+}
+
+export interface JobStatus extends JobSummary {
   result: Record<string, unknown> | null;
   error: string | null;
 }
@@ -64,12 +68,12 @@ export interface CoregistrationParams {
   fc: number;
   window_px: number;
   export_cog: boolean;
-  sharpening: "hybrid" | "bilinear";
+  sharpening: "hybrid" | "bilinear" | "mhfu";
   hsi_bin: 1 | 2;
 }
 
 export interface SharpeningInfo {
-  method: "hybrid" | "bilinear";
+  method: CoregistrationParams["sharpening"];
   backend?: string;
   vnir_bands?: number;
   swir_bands?: number;
@@ -210,8 +214,10 @@ export const api = {
     `/api/processing/tiles/${id}/${name}/{z}/{x}/{y}.png?bands=${bands}`,
   startDemo: (seconds = 4, steps = 8) =>
     request<JobAccepted>(`/api/processing/demo?seconds=${seconds}&steps=${steps}`, { method: "POST" }),
+  jobs: (signal: AbortSignal) => request<JobSummary[]>(`/api/processing/jobs${__DEV_INFO__ ? "?include_demo=true" : ""}`, { signal }),
   job: (id: string) => request<JobStatus>(`/api/processing/jobs/${id}`),
   cancelJob: (id: string) => request<void>(`/api/processing/jobs/${id}`, { method: "DELETE" }),
+  cancelAllJobs: () => request<{ requested: number }>("/api/processing/jobs", { method: "DELETE" }),
 };
 
 export const m5Api = {

@@ -1,6 +1,6 @@
 import { test, expect } from "./fixtures/test";
 
-test("Le WebSIG affiche sa carte, ses trois onglets et la file Celery", async ({ page }) => {
+test("Le WebSIG affiche sa carte, ses quatre onglets et le journal des traitements", async ({ page }) => {
   // Regression guard: a missing/mis-typed MapLibre worker makes every GeoJSON layer (AOI, seeds,
   // polygons) silently disappear while rasters still render.
   const problems: string[] = [];
@@ -15,9 +15,9 @@ test("Le WebSIG affiche sa carte, ses trois onglets et la file Celery", async ({
   await workerLoaded;
   await expect(page).toHaveTitle(/WebSIG Lithologie/);
   await expect(page.getByRole("heading", { name: /WebSIG Lithologie/, level: 1 })).toBeVisible();
-  await expect(page.getByText("API + file Celery OK", { exact: true })).toBeVisible();
-  await expect(page.getByRole("tab")).toHaveCount(3);
-  for (const name of [/Données/, /Recalage/, /Annotation/]) {
+  await expect(page.getByRole("button", { name: /^Traitements/ })).toBeVisible();
+  await expect(page.getByRole("tab")).toHaveCount(4);
+  for (const name of [/Données/, /Recalage/, /Annotation/, /Démélange/]) {
     await expect(page.getByRole("tab", { name })).toBeVisible();
   }
   const canvas = page.locator("canvas.maplibregl-canvas");

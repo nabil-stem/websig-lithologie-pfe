@@ -111,12 +111,12 @@ export function UnmixingPanel({ map, cubeJobId, active }: {
 
   return (
     <section className="panel">
-      <h2>Démélange spectral (M5)</h2>
-      <p className="muted small">
+      <h2>Démélange spectral{__DEV_INFO__ && " (M5)"}</h2>
+      {__DEV_INFO__ && <p className="muted small">
         Chaque pixel est décomposé en un mélange de quelques matériaux purs : HySime estime leur nombre,
         VCA extrait leurs spectres, FCLS calcule leurs proportions (positives, somme égale à 1). Chaque spectre
         est ensuite lu par son absorption principale et comparé à la bibliothèque minérale USGS.
-      </p>
+      </p>}
       {!cubeJobId && (
         <p className="annotation-warning">
           Préparez d'abord un cube dans l'onglet Recalage : fusion EMIT + Sentinel-2, ou EMIT seul.

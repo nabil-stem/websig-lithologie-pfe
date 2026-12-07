@@ -7,6 +7,7 @@ Docker (Linux):  celery -A app.worker.celery_app worker -l info --concurrency=2
 from __future__ import annotations
 
 from celery import Celery
+from celery.signals import task_postrun
 
 from app.core.config import get_settings
 
@@ -43,3 +44,11 @@ celery_app.conf.update(
 
 # Alias so `celery -A app.worker.celery_app` finds the app.
 app = celery_app
+
+
+@task_postrun.connect
+def record_outcome(task_id, state, retval, **kwargs):
+    if task_id and task_id.isalnum() and state in {"SUCCESS", "FAILURE"}:
+        from app.services.jobs import finish
+
+        finish(task_id, state, retval)

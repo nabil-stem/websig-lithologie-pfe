@@ -52,7 +52,7 @@ export function ZoneSection({
         </select>
       </label>
       {site?.status === "provisional" && (
-        <p className="data-hint small">Emprise provisoire, à confirmer avec l'encadrant ou la cliente.</p>
+        <p className="data-hint small">Vérifiez que cette emprise provisoire couvre votre zone d’étude.</p>
       )}
       {site?.geology && <p className="small">{site.geology}</p>}
       {site?.note && <p className="muted small">{site.note}</p>}

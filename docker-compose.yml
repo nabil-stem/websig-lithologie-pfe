@@ -62,7 +62,10 @@ services:
       disable: true
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        DEV: ${DEV:-false}
     restart: unless-stopped
     logging: *logging
     ports:

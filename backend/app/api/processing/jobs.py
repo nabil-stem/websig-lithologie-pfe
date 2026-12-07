@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query, status
 
-from app.schemas.jobs import JobAccepted, JobStatus
+from app.schemas.jobs import JobAccepted, JobCancellation, JobStatus, JobSummary
 from app.services import jobs
 from app.worker.tasks.system import demo_task
 
@@ -16,6 +16,16 @@ def start_demo(seconds: float = Query(3.0, ge=0, le=60), steps: int = Query(10, 
     """Tâche factice avec progression — vérifie la chaîne API → Redis → worker → interface."""
     job_id = jobs.submit(demo_task, "demo", {"seconds": seconds, "steps": steps})
     return JobAccepted(job_id=job_id, kind="demo", status_url=f"/api/processing/jobs/{job_id}")
+
+
+@router.get("/jobs", response_model=list[JobSummary])
+def list_jobs(include_demo: bool = False):
+    return jobs.activity(include_demo=include_demo)
+
+
+@router.delete("/jobs", status_code=status.HTTP_202_ACCEPTED, response_model=JobCancellation)
+def cancel_all_jobs():
+    return JobCancellation(requested=jobs.cancel_all())
 
 
 @router.get("/jobs/{job_id}", response_model=JobStatus)

@@ -288,10 +288,10 @@ export function DataPanel({ map, active, onUseForCoregistration }: {
   return (
     <section className="panel data-panel" aria-label="Données : recherche, acquisition et bibliothèque de scènes">
       <h2>Données EMIT × Sentinel-2</h2>
-      <p className="muted small">
+      {__DEV_INFO__ && <p className="muted small">
         Recherche dans les catalogues NASA CMR (EMIT) et Earth Search (Sentinel-2 L2A), acquisition et préparation
         en tâche de fond, puis envoi d'un couple au recalage.
-      </p>
+      </p>}
       <CredentialsBanner status={credentials} error={credentialsError} />
 
       <ZoneSection sites={sites} sitesError={sitesError} siteId={siteId} bbox={bbox} roi={roi} drawing={drawing}

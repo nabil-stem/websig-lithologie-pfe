@@ -18,6 +18,7 @@ dependencies = [
   "numpy>=1.26,<3",
   "scipy>=1.13,<2",
   "scikit-image>=0.24,<1",
+  "onnxruntime>=1.23,<2",
   # M4 supervised classification (SVM, lab C4 winner) and its grouped cross-validation.
   "scikit-learn>=1.5,<2",
   "pandas>=2.2,<3",
@@ -44,7 +45,7 @@ include = ["app*", "geocore*"]
 [tool.setuptools.package-data]
 app = ["resources/*.json"]
 # USGS mineral library of M5 (not a Python file: must be declared or the wheel omits it).
-geocore = ["m5_unmixing/data/*.npz"]
+geocore = ["m3_coregistration/data/*.onnx", "m3_coregistration/data/*.json", "m5_unmixing/data/*.npz"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

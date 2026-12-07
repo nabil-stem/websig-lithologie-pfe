@@ -1,6 +1,6 @@
-import type { JobStatus } from "../../api/client";
+import type { JobSummary } from "../../api/client";
 
-const LABELS: Record<JobStatus["state"], string> = {
+const STATE_LABELS: Record<JobSummary["state"], string> = {
   queued: "En file d'attente",
   running: "En cours",
   succeeded: "Terminé",
@@ -8,13 +8,19 @@ const LABELS: Record<JobStatus["state"], string> = {
   cancelled: "Annulé",
 };
 
-export function JobProgress({ status, onCancel }: { status: JobStatus; onCancel?: () => void }) {
+export function jobStateLabel(job: JobSummary) {
+  if (job.state === "running" && job.step === "acquisition_retry") return "En attente de reprise";
+  if (job.state === "failed" && job.step === "interrompu") return "Interrompu";
+  return STATE_LABELS[job.state];
+}
+
+export function JobProgress({ status, onCancel }: { status: JobSummary & { error?: string | null }; onCancel?: () => void }) {
   const pct = Math.round(status.progress * 100);
   const active = status.state === "queued" || status.state === "running";
   return (
     <div className={`job job--${status.state}`} role="status" aria-live="polite">
       <div className="job__head">
-        <strong>{LABELS[status.state]}</strong>
+        <strong>{jobStateLabel(status)}</strong>
         <span className="job__pct">{pct} %</span>
       </div>
       <div className="progress" aria-label="Progression">
@@ -23,7 +29,7 @@ export function JobProgress({ status, onCancel }: { status: JobStatus; onCancel?
       <div className="job__msg">
         {status.error ?? (status.message || status.step || "—")}
       </div>
-      {active && onCancel && (
+      {active && onCancel && !status.cancel_requested && (
         <button className="btn btn--ghost" onClick={onCancel}>
           Annuler
         </button>

@@ -8,6 +8,7 @@ import { UnmixingPanel } from "./features/unmixing/UnmixingPanel";
 import { JobProgress } from "./features/processing/JobProgress";
 import { useJob } from "./features/processing/useJob";
 import { MapCanvas, type MapClick } from "./map/MapCanvas";
+import { JobActivity } from "./features/processing/JobActivity";
 import { ShortcutHelp } from "./components/ShortcutHelp";
 import { digitOf, useKeydown } from "./shortcuts";
 
@@ -138,9 +139,10 @@ export default function App() {
           WebSIG Lithologie <span className="muted">· Bassins phosphatés — Ouled Abdoun (Khouribga), Gantour (Benguerir)</span>
         </h1>
         <div className="topbar__actions">
+          <JobActivity />
           <button type="button" className="btn btn--ghost btn--small" aria-keyshortcuts="Shift+?"
             onClick={() => setHelp(true)}>Raccourcis <kbd aria-hidden="true">?</kbd></button>
-          <HealthBadge />
+          {__DEV_INFO__ && <HealthBadge />}
         </div>
       </header>
       {help && <ShortcutHelp onClose={closeHelp} />}
@@ -157,7 +159,7 @@ export default function App() {
               onClick={() => setTab(t.id)}
             >
               {t.label}
-              <small>{t.owner}</small>
+              {__DEV_INFO__ && <small>{t.owner}</small>}
             </button>
           ))}
         </nav>
@@ -165,12 +167,10 @@ export default function App() {
         <div hidden={tab !== "data"}>
           <DataPanel map={map} active={tab === "data"} onUseForCoregistration={onUseForCoregistration} />
         </div>
-        {tab === "m3" && (
-          <>
-            <CoregistrationPanel onCubeReady={onCube} initialHsi={preselect?.hsi} initialMsi={preselect?.msi} />
-            <QueueSelfTest />
-          </>
-        )}
+        <div hidden={tab !== "m3"}>
+          <CoregistrationPanel active={tab === "m3"} onCubeReady={onCube} preselect={preselect} />
+          {__DEV_INFO__ && <QueueSelfTest />}
+        </div>
         <div hidden={tab !== "m4"}>
           <AnnotationPanel map={map} lastClick={lastClick} cubeJobId={cubeJobId} active={tab === "m4"} />
         </div>

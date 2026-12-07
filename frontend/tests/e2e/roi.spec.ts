@@ -125,10 +125,10 @@ test("Recherche EMIT d'abord : composite Sentinel-2 proposé, médiane ou moyenn
   const siteMenu = page.getByRole("combobox", { name: /^Site/ });
   await expect(siteMenu.locator("option[value=youssoufia]")).toHaveText("Youssoufia — exploitations (provisoire)");
   await siteMenu.selectOption("azrou");
-  await expect(page.getByText(/Emprise provisoire, à confirmer/)).toBeVisible();
+  await expect(page.getByText(/Vérifiez que cette emprise provisoire/)).toBeVisible();
   await expect(page.getByText(/coulées basaltiques quaternaires/)).toBeVisible();
   await siteMenu.selectOption("khouribga-center");
-  await expect(page.getByText(/Emprise provisoire/)).toHaveCount(0);
+  await expect(page.getByText(/Vérifiez que cette emprise provisoire/)).toHaveCount(0);
   await expect(page.getByText(/Couverture EMIT min : 80 %/)).toBeVisible();
   await page.getByRole("spinbutton", { name: /Fenêtre Sentinel-2/ }).fill("4");
   await page.getByRole("button", { name: "Rechercher", exact: true }).click();

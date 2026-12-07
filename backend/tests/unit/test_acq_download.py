@@ -127,6 +127,24 @@ def test_server_ignoring_range_restarts_from_zero(servers, session, tmp_path):
     assert result["resumed"] is False and result["attempts"] == 2
 
 
+def test_partial_transfer_can_resume_in_a_later_job_attempt(servers, session, tmp_path):
+    from geocore.acquisition.download import RetryableDownloadError
+
+    server = servers(drops=1)
+    url = f"{server.base}/file.nc"
+    dest = tmp_path / "granule.nc"
+    partial = tmp_path / "granule.nc.job.part"
+    options = dict(session=session, expected_size=len(PAYLOAD), chunk_size=8192,
+                   partial_path=partial, max_retries=0)
+    with pytest.raises(RetryableDownloadError):
+        download_file(url, dest, **options)
+    offset = partial.stat().st_size
+    assert 0 < offset < len(PAYLOAD)
+    result = download_file(url, dest, **options)
+    assert server.requests[-1]["range"] == f"bytes={offset}-"
+    assert result["resumed"] and dest.read_bytes() == PAYLOAD
+
+
 def test_wrong_checksum_raises_and_leaves_no_file(servers, session, tmp_path):
     server = servers()
     dest = tmp_path / "granule.nc"

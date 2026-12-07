@@ -108,25 +108,25 @@ export function AcquisitionBox({ draft, credentials, onRunningChange, onSucceede
         </p>
         <label className="field check">
           <input type="checkbox" checked={includeEmit} onChange={(e) => setIncludeEmit(e.target.checked)} />
-          Inclure le granule EMIT (nécessite les identifiants Earthdata du serveur)
+          Inclure l’image EMIT
         </label>
         {includeEmit && credentials?.earthdata === "missing" && (
-          <p className="data-hint small">Identifiants Earthdata absents : le serveur refusera le téléchargement EMIT.</p>
+          <p className="data-hint small">Téléchargement EMIT indisponible. Décochez cette option pour acquérir Sentinel-2 seul.</p>
         )}
         {isComposite && (
           <>
             <label className="field">
               Combinaison des dates Sentinel-2
-              <select value={method} aria-describedby="data-composite-help"
+              <select value={method} aria-describedby={__DEV_INFO__ ? "data-composite-help" : undefined}
                 onChange={(e) => setMethod(e.target.value as "median" | "mean")}>
                 <option value="median">Médiane (recommandée)</option>
                 <option value="mean">Moyenne</option>
               </select>
             </label>
-            <p id="data-composite-help" className="muted small">
+            {__DEV_INFO__ && <p id="data-composite-help" className="muted small">
               Nuages, ombres et neige sont retirés pixel par pixel (couche SCL) avant la combinaison. La médiane
               n'est pas faussée par un nuage oublié ; les dates utilisées sont enregistrées pour chaque pixel.
-            </p>
+            </p>}
           </>
         )}
       </fieldset>

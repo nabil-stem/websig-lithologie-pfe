@@ -12,6 +12,7 @@ from app.schemas.jobs import JobAccepted
 from app.services import jobs, tiles
 from app.services.scenes import SceneNotFound, load_scene
 from app.worker.tasks.m3_tasks import REPORT_NAME, coregistration_task
+from geocore.m3_coregistration.mhfu import input_band_indices
 
 router = APIRouter(prefix="/api/processing", tags=["processing · M3 recalage"])
 
@@ -23,6 +24,7 @@ _MEDIA = {".tif": "image/tiff", ".json": "application/json", ".csv": "text/csv",
 @router.post("/coregistration", status_code=status.HTTP_202_ACCEPTED, response_model=JobAccepted)
 def start_coregistration(req: CoregistrationRequest):
     """Lance le recalage HSI → grille Sentinel-2 en tâche de fond."""
+    scenes = {}
     for scene_id, kind in ((req.hsi_scene_id, "hsi"), (req.msi_scene_id, "msi")):
         try:
             scene = load_scene(scene_id)
@@ -30,6 +32,16 @@ def start_coregistration(req: CoregistrationRequest):
             raise HTTPException(404, f"Scène introuvable : {scene_id}") from None
         if scene.kind != kind:
             raise HTTPException(422, f"La scène {scene_id} n'est pas de type {kind}")
+        scenes[kind] = scene
+    if req.params.export_cog and req.params.sharpening == "mhfu":
+        hsi, msi = scenes["hsi"], scenes["msi"]
+        if hsi.sensor != "EMIT" or msi.sensor != "SENTINEL2":
+            raise HTTPException(422, "MHFU-former requiert une paire EMIT et Sentinel-2.")
+        try:
+            input_band_indices([b.wavelength_nm for b in hsi.bands], [b.good for b in hsi.bands],
+                               [b.name for b in msi.good_bands])
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
     job_id = jobs.submit(
         coregistration_task, "coregistration",
         {"hsi_scene_id": req.hsi_scene_id, "msi_scene_id": req.msi_scene_id,
@@ -63,7 +75,8 @@ def download(job_id: str, name: str):
     """Téléchargement direct d'un produit de la tâche (requêtes Range acceptées)."""
     folder = _job_folder(job_id)
     path = (folder / name).resolve()
-    if path.parent != folder.resolve() or not path.is_file() or name == "job.json":
+    if (path.parent != folder.resolve() or not path.is_file()
+            or name == "job.json" or name.startswith(".")):
         raise HTTPException(404, "Fichier introuvable")
     return FileResponse(path, filename=name,
                         media_type=_MEDIA.get(path.suffix, "application/octet-stream"))
@@ -104,5 +117,6 @@ def list_files(job_id: str):
     return [
         {"name": p.name, "size_bytes": p.stat().st_size,
          "url": f"/api/processing/files/{job_id}/{p.name}"}
-        for p in sorted(folder.iterdir()) if p.is_file() and p.name not in {"job.json", "CANCELLED"}
+        for p in sorted(folder.iterdir())
+        if p.is_file() and not p.name.startswith(".") and p.name not in {"job.json", "CANCELLED"}
     ]

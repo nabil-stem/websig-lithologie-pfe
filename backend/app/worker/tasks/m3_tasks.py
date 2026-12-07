@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -110,20 +111,27 @@ def coregistration_task(self, hsi_scene_id: str, msi_scene_id: str, params: dict
 
     fusion = None
     if params.get("export_cog", True):
-        # Registration used the native bands; the fused product may average neighbouring bands.
         hsi_bin = int(params.get("hsi_bin", 2))
-        binned = bin_spectral(hsi.data, hsi.wavelengths_nm, hsi.good, hsi.fwhm_nm, hsi_bin)
-        hsi.data = None   # release the native cube before the fusion allocates its blocks
+        sharpening = params.get("sharpening", "hybrid")
+        if sharpening == "mhfu":
+            # Inference consumes native bands and applies spectral binning to the predictions.
+            if cloud is not None:
+                invalid = ~np.isfinite(cloud) | (cloud > params.get("max_cloud_probability", 0.5))
+                hsi.data[:, invalid] = np.nan
+        else:
+            binned = bin_spectral(hsi.data, hsi.wavelengths_nm, hsi.good, hsi.fwhm_nm, hsi_bin)
+            hsi = replace(hsi, data=binned.data, wavelengths_nm=binned.wavelengths_nm,
+                          good=np.ones(len(binned.names), dtype=bool), fwhm_nm=binned.fwhm_nm,
+                          band_names=binned.names)
         fused = fuse_to_cog(
             out / COG_NAME,
             msi=msi.data, msi_transform=msi.transform, msi_crs=msi.crs,
             msi_band_names=msi.band_names, msi_wavelengths_nm=msi.wavelengths_nm,
-            hsi=binned.data, hsi_transform=hsi.transform, hsi_crs=hsi.crs,
-            hsi_wavelengths_nm=binned.wavelengths_nm,
-            hsi_good=np.ones(len(binned.names), dtype=bool), hsi_fwhm_nm=binned.fwhm_nm,
-            hsi_band_names=binned.names,
+            hsi=hsi.data, hsi_transform=hsi.transform, hsi_crs=hsi.crs,
+            hsi_wavelengths_nm=hsi.wavelengths_nm, hsi_good=hsi.good, hsi_fwhm_nm=hsi.fwhm_nm,
+            hsi_band_names=hsi.band_names if sharpening != "mhfu" else None,
             model=result.model, grid60=co.grid, progress=_sub(report_progress, 0.55, 0.98),
-            sharpening=params.get("sharpening", "hybrid"),
+            sharpening=sharpening, mhfu_hsi_bin=hsi_bin,
         )
         fusion = {
             "file": fused.path.name, "bands_file": fused.bands_json_path.name,
@@ -132,6 +140,11 @@ def coregistration_task(self, hsi_scene_id: str, msi_scene_id: str, params: dict
             "height": fused.height, "crs": fused.crs, "size_bytes": fused.size_bytes,
             "hsi_bin": hsi_bin, "sharpening": fused.sharpening, "backend": fused.backend,
         }
+        if sharpening == "mhfu":
+            result.report["limitations"].append(
+                "MHFU-former a été entraîné sur une paire EMIT/Sentinel-2 de Benguerir. "
+                "La fidélité des signatures minérales doit être évaluée sur chaque site."
+            )
 
     report = {
         "job_id": self.request.id,

@@ -184,7 +184,7 @@ def _apply_umm(granule: EmitGranule, umm: dict) -> None:
         granule.size_exact = _SIZE_UNITS[unit] == 1
 
 
-def _fetch_checksums(granules: list[EmitGranule], session) -> None:
+def _fetch_checksums(granules: list[EmitGranule], session, *, strict: bool = False) -> None:
     by_id = {granule.concept_id: granule for granule in granules if granule.concept_id}
     ids = list(by_id)
     for start in range(0, len(ids), UMM_BATCH):
@@ -197,6 +197,8 @@ def _fetch_checksums(granules: list[EmitGranule], session) -> None:
             response.raise_for_status()
             items = response.json().get("items") or []
         except (requests.RequestException, ValueError) as exc:
+            if strict:
+                raise
             logger.warning("CMR UMM-G checksum lookup failed: %s", type(exc).__name__)
             continue
         for item in items:
@@ -215,12 +217,14 @@ def search_emit(
     short_name="EMITL3RFL",
     version="002",
     with_checksums: bool = True,
+    strict_checksum_lookup: bool = False,
 ) -> list[EmitGranule]:
     """Search CMR for EMIT granules over bbox (W, S, E, N) and a date range, sorted by date.
 
     Granules whose cloud cover exceeds max_cloud are dropped (unknown cloud cover is kept).
     Checksums and exact sizes come from UMM-G when ``with_checksums``; a failed UMM-G lookup
-    leaves them as None instead of failing the search.
+    leaves them as None by default. Acquisition can retry the lookup with
+    ``strict_checksum_lookup`` enabled.
     """
     west, south, east, north = validate_bbox(bbox)
     start, end = temporal_bounds(date_from, date_to)
@@ -262,7 +266,7 @@ def search_emit(
                 checksum=None, checksum_algorithm=None,
             ))
         if with_checksums and granules:
-            _fetch_checksums(granules, session)
+            _fetch_checksums(granules, session, strict=strict_checksum_lookup)
         granules.sort(key=lambda granule: (granule.datetime, granule.id))
         return granules
     finally:

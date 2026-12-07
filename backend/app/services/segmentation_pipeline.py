@@ -160,7 +160,6 @@ def run_pipeline(
         raise ValueError("Aucune graine exploitable (hors cube, sans données ou en végétation)")
 
     # 4. Propagation ------------------------------------------------------------------------
-    progress(0.20, "propagation", "Propagation spectrale depuis les graines")
     svm_summary = None
     if params["method"] == "svm":
         if len(used_px) < 2:
@@ -178,11 +177,13 @@ def run_pipeline(
     elif params["method"] == "random_walker":
         if len(used_px) < 2:
             raise ValueError("Random Walker : au moins deux classes de graines exploitables")
+        progress(0.20, "propagation", "Propagation par Random Walker")
         labels, _prob, names = random_walker_segment(
             cube, used_px, n_components=params["rw_components"], beta=params["rw_beta"],
             min_probability=params["rw_min_probability"], allowed=allowed, band_mask=band_mask)
         threshold_label = f"β = {params['rw_beta']:g}"
     else:
+        progress(0.20, "propagation", "Propagation par croissance de région")
         sam = params["metric"] == "sam"
         threshold = np.deg2rad(params["sam_threshold_deg"]) if sam else params["weighted_threshold"]
         threshold_label = (f"{params['sam_threshold_deg']:.1f}°" if sam

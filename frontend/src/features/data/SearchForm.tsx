@@ -86,28 +86,28 @@ export function SearchForm({ criteria, onChange, canSearch, searching, blockedRe
         <label className="field">
           Couverture EMIT min : {criteria.min_emit_coverage} %
           <input type="range" min={0} max={100} step={5} value={criteria.min_emit_coverage}
-            aria-valuetext={`${criteria.min_emit_coverage} %`} aria-describedby="data-window-help"
+            aria-valuetext={`${criteria.min_emit_coverage} %`} aria-describedby={__DEV_INFO__ ? "data-window-help" : undefined}
             onChange={(e) => set("min_emit_coverage", Number(e.target.value))} />
         </label>
         <div className="grid2">
           <label className="field">
             Fenêtre Sentinel-2 ± (jours)
-            <input type="number" min={1} max={15} step={1} aria-describedby="data-window-help"
+            <input type="number" min={1} max={15} step={1} aria-describedby={__DEV_INFO__ ? "data-window-help" : undefined}
               value={Number.isNaN(criteria.s2_window_days) ? "" : criteria.s2_window_days}
               onChange={(e) => set("s2_window_days", e.target.value === "" ? Number.NaN : Number(e.target.value))} />
           </label>
           <label className="field">
             Élargie jusqu'à ± (jours)
-            <input type="number" min={1} max={30} step={1} aria-describedby="data-window-help"
+            <input type="number" min={1} max={30} step={1} aria-describedby={__DEV_INFO__ ? "data-window-help" : undefined}
               value={Number.isNaN(criteria.s2_max_window_days) ? "" : criteria.s2_max_window_days}
               onChange={(e) => set("s2_max_window_days", e.target.value === "" ? Number.NaN : Number(e.target.value))} />
           </label>
         </div>
-        <p id="data-window-help" className="muted small">
+        {__DEV_INFO__ && <p id="data-window-help" className="muted small">
           On choisit d'abord la meilleure image EMIT (couverture, puis nuages), puis toutes les images
           Sentinel-2 de la fenêtre, élargie s'il y en a moins de deux. Elles sont combinées pixel par pixel,
           nuages et ombres retirés.
-        </p>
+        </p>}
       </fieldset>
       <div className="data-row">
         <button type="submit" className="btn" disabled={!canSearch || searching}>
@@ -117,7 +117,7 @@ export function SearchForm({ criteria, onChange, canSearch, searching, blockedRe
       </div>
       {searching && (
         <p className="muted small" role="status">
-          Interrogation des catalogues NASA CMR et Earth Search (5 à 20 s)…
+          Recherche des images satellites…
         </p>
       )}
       {!searching && blockedReason && <p className="muted small">{blockedReason}</p>}

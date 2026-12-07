@@ -104,7 +104,7 @@ export function dataError(error: unknown, fallback: string): string {
     if (error.status >= 500) return `${fallback} (erreur serveur ${error.status}).`;
     return fallback;
   }
-  if (error instanceof TypeError) return "API injoignable : vérifiez que le serveur est démarré.";
+  if (error instanceof TypeError) return "Service indisponible. Vérifiez votre connexion et réessayez.";
   return fallback;
 }
 
